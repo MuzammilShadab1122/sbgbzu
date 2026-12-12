@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/db.php';
-check_auth(true);
+check_admin_access();
 
 if (empty($_SESSION['attendee_csrf'])) {
     $_SESSION['attendee_csrf'] = bin2hex(random_bytes(32));
@@ -122,7 +122,7 @@ require_once __DIR__ . '/includes/header.php';
             <h1 class="text-3xl font-black mt-2">Verified Attendees</h1>
             <p class="text-sm opacity-70 mt-2">Only email addresses marked as verified can generate an attendee card.</p>
         </div>
-        <a href="admin.php" class="rounded-xl border border-slate-300 dark:border-white/20 px-4 py-2 text-sm font-bold">Back to Admin</a>
+        <a href="<?= is_super_admin() ? 'admin.php' : 'index.php' ?>" class="rounded-xl border border-slate-300 dark:border-white/20 px-4 py-2 text-sm font-bold"><?= is_super_admin() ? 'Back to Admin' : 'Back to Website' ?></a>
     </div>
 
     <?php if ($success): ?>
