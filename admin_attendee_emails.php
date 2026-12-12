@@ -182,15 +182,20 @@ $listDirectory = $db->prepare(
 $listDirectory->execute($directoryParams);
 $directoryRows = $listDirectory->fetchAll(PDO::FETCH_ASSOC);
 
-$searchEmail = strtolower(trim((string)($_GET['search_email'] ?? '')));
+$searchTerm = trim((string)($_GET['search_term'] ?? $_GET['search_email'] ?? ''));
 $searchResult = null;
 $searchError = '';
-if ($searchEmail !== '') {
-    if (!filter_var($searchEmail, FILTER_VALIDATE_EMAIL) || strlen($searchEmail) > 254) {
-        $searchError = 'Enter a valid email address to search.';
+if ($searchTerm !== '') {
+    if (strlen($searchTerm) > 254 || (strpos($searchTerm, '@') !== false && !filter_var($searchTerm, FILTER_VALIDATE_EMAIL))) {
+        $searchError = 'Enter a valid email address or attendee ID.';
     } else {
-        $lookup = $db->prepare("SELECT email, status, attendee_id, verified_at FROM attendee_eligibility WHERE LOWER(email) = ? LIMIT 1");
-        $lookup->execute([$searchEmail]);
+        if (strpos($searchTerm, '@') !== false) {
+            $lookup = $db->prepare("SELECT email, status, attendee_id, verified_at FROM attendee_eligibility WHERE LOWER(email) = ? LIMIT 1");
+            $lookup->execute([strtolower($searchTerm)]);
+        } else {
+            $lookup = $db->prepare("SELECT email, status, attendee_id, verified_at FROM attendee_eligibility WHERE attendee_id = ? LIMIT 1");
+            $lookup->execute([$searchTerm]);
+        }
         $searchResult = $lookup->fetch(PDO::FETCH_ASSOC) ?: false;
     }
 }
@@ -202,17 +207,17 @@ if ($searchEmail !== '') {
 <?php if($notice): ?><div class="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200"><?=esc($notice)?></div><?php endif; ?>
 <?php if($error): ?><div class="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"><?=esc($error)?></div><?php endif; ?>
 <section class="mb-8 rounded-2xl border border-white/10 bg-white/5 p-6">
-<h2 class="text-xl font-bold">Search attendee email & ID</h2>
-<p class="mt-2 text-sm text-slate-400">Check whether an email is registered, verified and has an attendee ID assigned.</p>
+<h2 class="text-xl font-bold">Search attendee by email or ID</h2>
+<p class="mt-2 text-sm text-slate-400">Enter either a registered email address or an exact attendee ID to view the registration details.</p>
 <form method="get" class="mt-4 flex flex-col gap-3 sm:flex-row">
-<input type="email" name="search_email" required maxlength="254" value="<?=esc($searchEmail)?>" placeholder="Enter attendee email address" class="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-900 p-3 text-sm">
-<button class="rounded-xl bg-blue-600 px-5 py-3 font-bold">Search email</button>
-<?php if($searchEmail!==''): ?><a href="admin_attendee_emails.php" class="rounded-xl border border-white/20 px-5 py-3 text-center">Clear</a><?php endif; ?>
+<input type="text" name="search_term" required maxlength="254" value="<?=esc($searchTerm)?>" placeholder="Enter attendee email or ID (e.g. 342)" class="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-900 p-3 text-sm">
+<button class="rounded-xl bg-blue-600 px-5 py-3 font-bold">Search</button>
+<?php if($searchTerm!==''): ?><a href="admin_attendee_emails.php" class="rounded-xl border border-white/20 px-5 py-3 text-center">Clear</a><?php endif; ?>
 </form>
 <?php if($searchError): ?>
 <p class="mt-3 rounded-xl bg-red-500/10 p-3 text-sm font-semibold text-red-200"><?=esc($searchError)?></p>
-<?php elseif($searchEmail!=='' && $searchResult===false): ?>
-<div class="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200"><b>Email not registered.</b><p class="mt-1">This email address was not found in the attendee database.</p></div>
+<?php elseif($searchTerm!=='' && $searchResult===false): ?>
+<div class="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200"><b>No matching attendee found.</b><p class="mt-1">No registration matches the email address or attendee ID you entered.</p></div>
 <?php elseif(is_array($searchResult)): ?>
 <div class="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
 <p class="font-bold text-emerald-200">Email found in attendee database</p>
