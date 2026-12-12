@@ -770,7 +770,12 @@ try {
     </section>
 
     <!-- TAB SELECTORS -->
-    <div
+    <!-- Visible horizontal scrollbar for the admin navigation options -->
+    <div id="admin-tabs-scrollbar" class="mb-2 overflow-x-auto rounded-full bg-slate-200 dark:bg-white/10 h-3 cursor-pointer" role="scrollbar" aria-label="Scroll admin navigation options" aria-controls="admin-tab-nav" tabindex="0">
+        <div id="admin-tabs-scrollbar-inner" class="h-3 rounded-full bg-purple-500/70" style="width: 100%; min-width: 100%;"></div>
+    </div>
+
+    <div id="admin-tab-nav"
         class="flex gap-2 overflow-x-auto no-scrollbar border-b border-slate-200 dark:border-white/10 pb-2 mb-8 relative z-20">
         <button type="button" data-tab="members-tab" onclick="switchTab('members-tab')" id="members-tab-btn"
             class="tab-btn active-tab rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest cursor-pointer relative z-20 transition-all">
@@ -2659,6 +2664,39 @@ try {
             switchTab('members-tab');
         }
     });
+
+    // Keep the visible top scrollbar synchronized with the admin tab navigation.
+    function initAdminTabsScrollbar() {
+        const nav = document.getElementById('admin-tab-nav');
+        const rail = document.getElementById('admin-tabs-scrollbar');
+        const inner = document.getElementById('admin-tabs-scrollbar-inner');
+        if (!nav || !rail || !inner) return;
+
+        const syncWidth = () => {
+            inner.style.width = nav.scrollWidth + 'px';
+            rail.style.display = nav.scrollWidth > nav.clientWidth ? 'block' : 'none';
+            rail.scrollLeft = nav.scrollLeft;
+        };
+        let syncing = false;
+        rail.addEventListener('scroll', () => {
+            if (syncing) return;
+            syncing = true;
+            nav.scrollLeft = rail.scrollLeft;
+            syncing = false;
+        });
+        nav.addEventListener('scroll', () => {
+            if (syncing) return;
+            syncing = true;
+            rail.scrollLeft = nav.scrollLeft;
+            syncing = false;
+        });
+        rail.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') rail.scrollLeft += 120;
+            if (event.key === 'ArrowLeft') rail.scrollLeft -= 120;
+        });
+        syncWidth();
+        window.addEventListener('resize', syncWidth);
+    }
 
     // Client filtering of members names
     const memberFilterInput = document.getElementById('member-filter');
