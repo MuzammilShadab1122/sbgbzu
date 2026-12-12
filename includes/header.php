@@ -409,13 +409,13 @@ if ($current_page === 'index') {
                     <span class="theme-text">Light</span>
                 </button>
 
-                <?php if (is_super_admin() || is_member()): ?>
+                <?php if (is_admin() || is_member()): ?>
                     <div class="flex items-center gap-2">
                         <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 text-[9px] font-bold text-purple-600 dark:text-purple-300">
                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                             <?php echo htmlspecialchars($_SESSION['user_name'] ?? (is_super_admin() ? 'Super Admin' : ($_SESSION['member_name'] ?? 'Builder'))); ?>
                         </span>
-                        <a href="account.php" class="rounded-full bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-300 transition-all shadow-sm">Account</a>
+                        <?php if (is_member()): ?><a href="account.php" class="rounded-full bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-300 transition-all shadow-sm">Account</a><?php endif; ?>
                         <a href="logout.php" class="rounded-full bg-red-500/15 border border-red-500/30 hover:bg-red-500/25 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400 transition-all shadow-sm">
                             Logout
                         </a>
