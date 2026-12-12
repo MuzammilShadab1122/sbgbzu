@@ -10,8 +10,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = trim($_POST['password'] ?? '');
         
         $loginResult = login_user($username, $password);
-        if ($loginResult === 'admin') {
+        if ($loginResult === 'super_admin') {
             header('Location: admin.php');
+            exit;
+        } elseif ($loginResult === 'admin') {
+            header('Location: admin_attendees.php');
             exit;
         } elseif ($loginResult === 'member') {
             header('Location: store.php');
