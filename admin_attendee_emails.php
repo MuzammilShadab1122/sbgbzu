@@ -158,6 +158,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $counts=$db->query("SELECT COUNT(*) verified_total, SUM(attendee_id IS NOT NULL AND attendee_id<>'') assigned_total FROM attendee_eligibility WHERE status='verified'")->fetch(PDO::FETCH_ASSOC);
 $logs=$db->query("SELECT email,attendee_id,status,attempts,sent_at FROM attendee_email_logs ORDER BY id DESC LIMIT 15")->fetchAll(PDO::FETCH_ASSOC);
 
+$directorySearch = trim((string)($_GET['directory_search'] ?? ''));
+$directoryPage = max(1, (int)($_GET['directory_page'] ?? 1));
+$directoryPerPage = 50;
+$directoryWhere = " WHERE status='verified'";
+$directoryParams = [];
+if ($directorySearch !== '') {
+    $directoryWhere .= " AND (email LIKE ? OR attendee_id LIKE ?)";
+    $term = '%' . $directorySearch . '%';
+    $directoryParams = [$term, $term];
+}
+$countDirectory = $db->prepare("SELECT COUNT(*) FROM attendee_eligibility" . $directoryWhere);
+$countDirectory->execute($directoryParams);
+$directoryTotal = (int)$countDirectory->fetchColumn();
+$directoryPages = max(1, (int)ceil($directoryTotal / $directoryPerPage));
+$directoryPage = min($directoryPage, $directoryPages);
+$directoryOffset = ($directoryPage - 1) * $directoryPerPage;
+$listDirectory = $db->prepare(
+    "SELECT email, attendee_id, status, verified_at
+     FROM attendee_eligibility" . $directoryWhere .
+    " ORDER BY email ASC LIMIT " . (int)$directoryPerPage . " OFFSET " . (int)$directoryOffset
+);
+$listDirectory->execute($directoryParams);
+$directoryRows = $listDirectory->fetchAll(PDO::FETCH_ASSOC);
+
 $searchEmail = strtolower(trim((string)($_GET['search_email'] ?? '')));
 $searchResult = null;
 $searchError = '';
@@ -202,6 +226,39 @@ if ($searchEmail !== '') {
 <?php endif; ?>
 </section>
 <section class="mb-8 grid gap-4 sm:grid-cols-3"><?php foreach(['Verified attendees'=>(int)($counts['verified_total']??0),'IDs assigned'=>(int)($counts['assigned_total']??0),'IDs remaining'=>max(0,(int)($counts['verified_total']??0)-(int)($counts['assigned_total']??0))] as $label=>$number): ?><div class="rounded-2xl border border-white/10 bg-white/5 p-5"><p class="text-xs uppercase text-slate-400"><?=esc($label)?></p><p class="mt-2 text-3xl font-black"><?=$number?></p></div><?php endforeach; ?></section>
+<section class="mb-8 rounded-2xl border border-white/10 bg-white/5 p-6">
+<h2 class="text-xl font-bold">Verified attendee email & ID directory</h2>
+<p class="mt-2 text-sm text-slate-400">All verified registrations are listed here. Use search to find an email or attendee ID. Records without an assigned ID are clearly marked.</p>
+<form method="get" class="mt-4 flex flex-col gap-3 sm:flex-row">
+<input type="search" name="directory_search" value="<?=esc($directorySearch)?>" placeholder="Search email or attendee ID" class="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-900 p-3 text-sm">
+<button class="rounded-xl bg-blue-600 px-5 py-3 font-bold">Search directory</button>
+<?php if($directorySearch!==''): ?><a href="admin_attendee_emails.php" class="rounded-xl border border-white/20 px-5 py-3 text-center">Clear</a><?php endif; ?>
+</form>
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
+<span><?=number_format($directoryTotal)?> verified record(s)</span>
+<span>Page <?= (int)$directoryPage ?> of <?= (int)$directoryPages ?> · 50 per page</span>
+</div>
+<div class="mt-4 overflow-x-auto rounded-xl border border-white/10">
+<table class="w-full min-w-[620px] text-left text-sm">
+<thead class="bg-slate-900 text-xs uppercase text-slate-400"><tr><th class="p-3">#</th><th class="p-3">Email</th><th class="p-3">Attendee ID</th><th class="p-3">Status</th></tr></thead>
+<tbody>
+<?php if(!$directoryRows): ?><tr><td colspan="4" class="p-4 text-slate-500">No verified attendees found.</td></tr><?php endif; ?>
+<?php foreach($directoryRows as $i=>$person): ?>
+<tr class="border-t border-white/5">
+<td class="p-3 text-slate-500"><?= (int)($directoryOffset+$i+1) ?></td>
+<td class="p-3"><?=esc($person['email'])?></td>
+<td class="p-3 font-mono font-bold"><?=esc($person['attendee_id'] ?: 'Not assigned')?></td>
+<td class="p-3"><?php if(!empty($person['attendee_id'])): ?><span class="rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-300">Assigned</span><?php else: ?><span class="rounded-full bg-amber-500/10 px-2 py-1 text-xs text-amber-200">Pending ID</span><?php endif; ?></td>
+</tr>
+<?php endforeach; ?>
+</tbody></table></div>
+<?php if($directoryPages>1): ?>
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+<?php if($directoryPage>1): ?><a class="rounded-lg border border-white/20 px-4 py-2" href="?directory_search=<?=urlencode($directorySearch)?>&directory_page=<?=$directoryPage-1?>">← Previous</a><?php else: ?><span></span><?php endif; ?>
+<?php if($directoryPage<$directoryPages): ?><a class="rounded-lg border border-white/20 px-4 py-2" href="?directory_search=<?=urlencode($directorySearch)?>&directory_page=<?=$directoryPage+1?>">Next →</a><?php endif; ?>
+</div>
+<?php endif; ?>
+</section>
 <section class="mb-8 rounded-2xl border border-white/10 bg-white/5 p-6"><h2 class="text-xl font-bold">1. Upload CSV mapping</h2><p class="mt-2 text-sm text-slate-400">Only addresses already marked <b>verified</b> on the website can receive an ID mapping.</p><div class="mt-4 rounded-xl bg-slate-900 p-4 text-sm"><b>Required headers:</b><code class="mt-2 block text-blue-300">email,attendee_id</code><a class="mt-3 inline-block text-blue-300 underline" href="admin_attendee_email_template.php">Download CSV template</a></div><form method="post" enctype="multipart/form-data" class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end"><input type="hidden" name="csrf_token" value="<?=esc($csrf)?>"><input type="hidden" name="action" value="preview"><label class="flex-1 text-sm">Choose CSV file<input class="mt-2 block w-full rounded-xl border border-white/10 bg-slate-900 p-3" type="file" name="mapping_csv" accept=".csv,text/csv" required></label><button class="rounded-xl bg-blue-600 px-5 py-3 font-bold">Validate & Preview</button></form></section>
 <?php if($rows): ?><section class="mb-8 rounded-2xl border border-blue-400/30 bg-blue-400/5 p-6"><h2 class="text-xl font-bold">2. Review import</h2><div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5"><?php foreach(['total'=>'Rows','matched'=>'Ready','unmatched'=>'Not verified','invalid'=>'Invalid','duplicates'=>'Duplicate/conflict'] as $k=>$label): ?><div class="rounded-xl bg-slate-900 p-3"><p class="text-xs text-slate-400"><?=esc($label)?></p><p class="text-2xl font-black"><?= (int)($stats[$k]??0) ?></p></div><?php endforeach; ?></div><div class="mt-5 overflow-x-auto rounded-xl border border-white/10"><table class="w-full min-w-[650px] text-left text-sm"><thead class="bg-slate-900 text-xs uppercase text-slate-400"><tr><th class="p-3">Line</th><th class="p-3">Email</th><th class="p-3">Attendee ID</th><th class="p-3">Status</th><th class="p-3">Details</th></tr></thead><tbody><?php foreach($rows as $r): ?><tr class="border-t border-white/5"><td class="p-3"><?=$r['line']?></td><td class="p-3"><?=esc($r['email'])?></td><td class="p-3 font-mono"><?=esc($r['attendee_id'])?></td><td class="p-3"><?=esc(ucfirst($r['status']))?></td><td class="p-3 text-slate-400"><?=esc($r['detail'])?></td></tr><?php endforeach; ?></tbody></table></div><div class="mt-5 flex flex-wrap gap-3"><form method="post"><input type="hidden" name="csrf_token" value="<?=esc($csrf)?>"><input type="hidden" name="action" value="save"><button <?=empty($stats['matched'])?'disabled':''?> onclick="return confirm('Save only verified matched attendee IDs?')" class="rounded-xl bg-emerald-600 px-5 py-3 font-bold disabled:opacity-40">Save matched mappings</button></form><form method="post"><input type="hidden" name="csrf_token" value="<?=esc($csrf)?>"><input type="hidden" name="action" value="clear"><button class="rounded-xl border border-white/20 px-5 py-3">Clear preview</button></form></div></section><?php endif; ?>
 <section class="mb-8 rounded-2xl border border-white/10 bg-white/5 p-6"><h2 class="text-xl font-bold">3. Email preview</h2><p class="mt-2 text-sm text-slate-400">Preview only. When enabled, each participant will receive a separate email.</p><div class="mt-4 rounded-xl bg-slate-900 p-5 text-sm leading-7"><p class="text-xs uppercase tracking-widest text-slate-500">Subject</p><p class="font-bold">AWS Student Community Day 2026 – Your Attendee ID & Important Instructions</p><hr class="my-4 border-white/10"><p>Dear Participant,</p><p>Your registration has been verified for AWS Student Community Day 2026.</p><p><b>Attendee ID:</b> <span class="font-mono text-blue-300">[ATTENDEE_ID]</span><br><b>Registered Email:</b> [EMAIL]</p><p>Please keep your attendee ID and digital or printed attendee card available at the registration desk. Entry is limited to verified participants. Please follow the event team's instructions at the venue.</p><p>Regards,<br>AWS Student Builder Group – BZU</p></div><button disabled class="mt-4 cursor-not-allowed rounded-xl bg-slate-700 px-5 py-3 font-bold text-slate-400">Send emails — disabled until official SMTP is configured</button></section>
