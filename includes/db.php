@@ -253,7 +253,7 @@ try {
         // Seed default Admin User (admin@sbg.bzu / awsbzu2026)
         $adminEmail = 'admin@sbg.bzu';
         $adminPassHash = password_hash('awsbzu2026', PASSWORD_DEFAULT);
-        $stmt = $db->prepare("INSERT INTO `users` (`email`, `password`, `role`) VALUES (?, ?, 'admin')");
+        $stmt = $db->prepare("INSERT INTO `users` (`email`, `password`, `role`) VALUES (?, ?, 'super_admin')");
         $stmt->execute([$adminEmail, $adminPassHash]);
         
         // Import seed data from includes/data.php
