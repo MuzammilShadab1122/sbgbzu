@@ -1,7 +1,7 @@
 <?php
 // admin.php
 require_once 'includes/auth.php';
-check_auth(true); // Forces admin auth before any HTML output to avoid "Headers already sent" runtime warning
+check_super_admin(); // Super Admin only
 
 require_once 'includes/header.php';
 
