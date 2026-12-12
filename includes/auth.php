@@ -7,7 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 function check_auth($require_admin = false) {
     if (!isset($_SESSION['role'])) { header('Location: login.php'); exit; }
-    if ($require_admin && !in_array($_SESSION['role'], ['admin', 'super_admin'], true)) { header('Location: index.php'); exit; }
+    if ($require_admin && ($_SESSION['role'] ?? '') !== 'super_admin') { header('Location: index.php'); exit; }
 }
 
 function check_admin_access() {
