@@ -65,7 +65,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$attendees = $db->query("SELECT id, email, status, verified_at, created_at FROM attendee_eligibility ORDER BY created_at DESC")->fetchAll();
+$searchEmail = strtolower(trim((string)($_GET['search_email'] ?? '')));
+$searchAttendee = null;
+$searchError = '';
+if ($searchEmail !== '') {
+    if (!filter_var($searchEmail, FILTER_VALIDATE_EMAIL) || strlen($searchEmail) > 254) {
+        $searchError = 'Enter a valid email address to search.';
+    } else {
+        $lookup = $db->prepare("SELECT id, email, status, verified_at FROM attendee_eligibility WHERE LOWER(email) = ? LIMIT 1");
+        $lookup->execute([$searchEmail]);
+        $searchAttendee = $lookup->fetch(PDO::FETCH_ASSOC) ?: false;
+    }
+}
+if ($searchEmail !== '' && $searchError === '' && $searchAttendee !== false) {
+    $list = $db->prepare("SELECT id, email, status, verified_at, created_at FROM attendee_eligibility WHERE LOWER(email) = ? ORDER BY created_at DESC");
+    $list->execute([$searchEmail]);
+    $attendees = $list->fetchAll(PDO::FETCH_ASSOC);
+} elseif ($searchEmail !== '' && $searchError === '') {
+    $attendees = [];
+} else {
+    $attendees = $db->query("SELECT id, email, status, verified_at, created_at FROM attendee_eligibility ORDER BY created_at DESC")->fetchAll();
+}
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -85,6 +105,27 @@ require_once __DIR__ . '/includes/header.php';
     <?php if ($error): ?>
         <div class="rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-300 p-4 mb-6 text-sm font-bold"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div>
     <?php endif; ?>
+
+    <section class="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] p-6 mb-8">
+        <h2 class="text-lg font-black mb-3">Search registered email</h2>
+        <form method="get" class="flex flex-col gap-3 sm:flex-row">
+            <input type="email" name="search_email" required maxlength="254" value="<?= htmlspecialchars($searchEmail, ENT_QUOTES, 'UTF-8') ?>" placeholder="Enter attendee email address" class="flex-1 rounded-xl border border-slate-300 dark:border-white/15 bg-transparent px-4 py-3 text-sm">
+            <button type="submit" class="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 text-sm">Search email</button>
+            <?php if ($searchEmail !== ''): ?><a href="admin_attendees.php" class="rounded-xl border border-slate-300 dark:border-white/20 px-5 py-3 text-sm font-bold text-center">Clear</a><?php endif; ?>
+        </form>
+        <?php if ($searchError): ?>
+            <p class="mt-3 text-sm font-bold text-red-500"><?= htmlspecialchars($searchError, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php elseif ($searchEmail !== '' && $searchAttendee === false): ?>
+            <p class="mt-3 rounded-xl bg-amber-500/10 p-3 text-sm font-bold text-amber-700 dark:text-amber-300">This email is not registered in the attendee database.</p>
+        <?php elseif (is_array($searchAttendee)): ?>
+            <div class="mt-4 rounded-xl bg-emerald-500/10 p-4 text-sm">
+                <p class="font-black text-emerald-700 dark:text-emerald-300">Email found in attendee database</p>
+                <p class="mt-2">Email: <b><?= htmlspecialchars($searchAttendee['email'], ENT_QUOTES, 'UTF-8') ?></b></p>
+                <p class="mt-1">Registration status: <b><?= htmlspecialchars(ucfirst($searchAttendee['status']), ENT_QUOTES, 'UTF-8') ?></b></p>
+                <p class="mt-1">Verified at: <?= $searchAttendee['verified_at'] ? htmlspecialchars($searchAttendee['verified_at'], ENT_QUOTES, 'UTF-8') : '—' ?></p>
+            </div>
+        <?php endif; ?>
+    </section>
 
     <section class="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] p-6 mb-8">
         <h2 class="text-lg font-black mb-4">Add or update attendee email</h2>
