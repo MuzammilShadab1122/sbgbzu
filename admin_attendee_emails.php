@@ -1,7 +1,7 @@
 <?php
 // Admin-only attendee ID import and email preparation. Sending is disabled until SMTP is configured.
 require_once __DIR__ . '/includes/auth.php';
-check_auth(true);
+check_admin_access();
 require_once __DIR__ . '/includes/db.php';
 
 function esc($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
