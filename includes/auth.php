@@ -6,20 +6,23 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 function check_auth($require_admin = false) {
-    if (!isset($_SESSION['role'])) {
-        header('Location: login.php');
-        exit;
-    }
-    
-    if ($require_admin && $_SESSION['role'] !== 'admin') {
-        header('Location: index.php');
+    if (!isset($_SESSION['role'])) { header('Location: login.php'); exit; }
+    if ($require_admin && !in_array($_SESSION['role'], ['admin', 'super_admin'], true)) { header('Location: index.php'); exit; }
+}
+
+function check_admin_access() {
+    if (!isset($_SESSION['role']) || !in_array($_SESSION['role'], ['admin', 'super_admin'], true)) { header('Location: login.php'); exit; }
+}
+
+function check_super_admin() {
+    if (($_SESSION['role'] ?? '') !== 'super_admin') {
+        header('Location: ' . (($_SESSION['role'] ?? '') === 'admin' ? 'admin_attendees.php' : 'login.php'));
         exit;
     }
 }
 
-function is_admin() {
-    return isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
-}
+function is_admin() { return isset($_SESSION['role']) && in_array($_SESSION['role'], ['admin', 'super_admin'], true); }
+function is_super_admin() { return isset($_SESSION['role']) && $_SESSION['role'] === 'super_admin'; }
 
 function is_member() {
     return isset($_SESSION['role']) && $_SESSION['role'] === 'member' && !empty($_SESSION['member_id']);
@@ -60,30 +63,23 @@ function login_user($username_or_id, $password) {
         return false;
     }
     
-    // 1. Try Admin Login (users table)
+    // 1. Try Admin Login (database-backed accounts only)
     try {
-        $stmt = $db->prepare("SELECT * FROM `users` WHERE (`email` = ? OR `email` LIKE ?) AND `role` = 'admin'");
-        $stmt->execute([$input, $input . '%']);
+        $stmt = $db->prepare("SELECT id, email, password, role FROM users WHERE LOWER(email) = LOWER(?) AND role IN ('admin', 'super_admin') LIMIT 1");
+        $stmt->execute([$input]);
         $adminUser = $stmt->fetch();
-        
         if ($adminUser && password_verify($pass, $adminUser['password'])) {
-            $_SESSION['role'] = 'admin';
-            $_SESSION['user_name'] = 'Chapter Lead';
-            unset($_SESSION['member_id']);
-            unset($_SESSION['member_code']);
-            return 'admin';
+            session_regenerate_id(true);
+            $_SESSION['role'] = $adminUser['role'];
+            $_SESSION['admin_user_id'] = (int) $adminUser['id'];
+            $_SESSION['user_name'] = $adminUser['role'] === 'super_admin' ? 'Super Admin' : $adminUser['email'];
+            unset($_SESSION['member_id'], $_SESSION['member_code'], $_SESSION['member_name']);
+            return $adminUser['role'];
         }
-    } catch (Exception $e) {}
-    
-    // Fallback Admin credentials
-    if (($input === 'admin@sbg.bzu' || strtolower($input) === 'admin') && $pass === 'awsbzu2026') {
-        $_SESSION['role'] = 'admin';
-        $_SESSION['user_name'] = 'Chapter Lead';
-        unset($_SESSION['member_id']);
-        unset($_SESSION['member_code']);
-        return 'admin';
+    } catch (Exception $e) {
+        error_log('Admin login lookup failed: ' . $e->getMessage());
     }
-    
+
     // 2. Try Member Login (members table by Member Code/ID, numeric ID, or Name)
     try {
         $stmt = $db->prepare("SELECT * FROM `members` WHERE LOWER(`member_code`) = LOWER(?) OR `id` = ? OR LOWER(`name`) = LOWER(?) OR `name` LIKE ?");
