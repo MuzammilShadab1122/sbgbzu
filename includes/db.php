@@ -1,5 +1,6 @@
 <?php
 // includes/db.php
+require_once __DIR__ . '/storage.php';
 
 $db_host = getenv('MYSQLHOST') ?: ($_ENV['MYSQLHOST'] ?? 'localhost');
 $db_port = getenv('MYSQLPORT') ?: ($_ENV['MYSQLPORT'] ?? '3306');
