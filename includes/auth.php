@@ -7,7 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 function check_auth($require_admin = false) {
     if (!isset($_SESSION['role'])) { header('Location: login.php'); exit; }
-    if ($require_admin && !in_array($_SESSION['role'], ['admin', 'super_admin'], true)) { header('Location: index.php'); exit; }
+    if ($require_admin && !in_array($_SESSION['role'], ['admin', 'super_admin', 'events_admin', 'blog_admin'], true)) { header('Location: index.php'); exit; }
 }
 
 function check_admin_access() {
@@ -16,12 +16,20 @@ function check_admin_access() {
 
 function check_super_admin() {
     if (($_SESSION['role'] ?? '') !== 'super_admin') {
-        header('Location: ' . (($_SESSION['role'] ?? '') === 'admin' ? 'admin_attendees.php' : 'login.php'));
+        $role = $_SESSION['role'] ?? '';
+        $destination = ['admin' => 'admin_attendees.php', 'events_admin' => 'events_admin.php', 'blog_admin' => 'blog_admin.php'][$role] ?? 'login.php';
+        header('Location: ' . $destination);
         exit;
     }
 }
 
-function is_admin() { return isset($_SESSION['role']) && in_array($_SESSION['role'], ['admin', 'super_admin'], true); }
+function check_role($role) {
+    if (($_SESSION['role'] ?? '') !== $role && ($_SESSION['role'] ?? '') !== 'super_admin') {
+        $dest = ['admin'=>'admin_attendees.php','events_admin'=>'events_admin.php','blog_admin'=>'blog_admin.php'][$_SESSION['role'] ?? ''] ?? 'login.php';
+        header('Location: ' . $dest); exit;
+    }
+}
+function is_admin() { return isset($_SESSION['role']) && in_array($_SESSION['role'], ['admin', 'super_admin', 'events_admin', 'blog_admin'], true); }
 function is_super_admin() { return isset($_SESSION['role']) && $_SESSION['role'] === 'super_admin'; }
 
 function is_member() {
@@ -65,7 +73,7 @@ function login_user($username_or_id, $password) {
     
     // 1. Try Admin Login (database-backed accounts only)
     try {
-        $stmt = $db->prepare("SELECT id, email, password, role FROM users WHERE LOWER(email) = LOWER(?) AND role IN ('admin', 'super_admin') LIMIT 1");
+        $stmt = $db->prepare("SELECT id, email, password, role FROM users WHERE LOWER(email) = LOWER(?) AND role IN ('admin', 'super_admin', 'events_admin', 'blog_admin') LIMIT 1");
         $stmt->execute([$input]);
         $adminUser = $stmt->fetch();
         if ($adminUser && password_verify($pass, $adminUser['password'])) {
