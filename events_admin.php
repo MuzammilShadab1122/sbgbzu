@@ -2,7 +2,11 @@
 require_once __DIR__.'/includes/auth.php';require_once __DIR__.'/includes/db.php';check_role('events_admin');
 if(empty($_SESSION['events_csrf']))$_SESSION['events_csrf']=bin2hex(random_bytes(32));
 $success='';$error='';$dir=__DIR__.'/public/images/uploads/';if(!is_dir($dir))mkdir($dir,0755,true);
-function save_event_images($field,$dir){$out=[];if(empty($_FILES[$field]['name'])||!is_array($_FILES[$field]['name']))return $out;foreach($_FILES[$field]['name'] as $i=>$name){if($_FILES[$field]['error'][$i]!==UPLOAD_ERR_OK)continue;$tmp=$_FILES[$field]['tmp_name'][$i];$mime=(new finfo(FILEINFO_MIME_TYPE))->file($tmp);$ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'][$mime]??null;if(!$ext)continue;$file=bin2hex(random_bytes(12)).'.'.$ext;if(move_uploaded_file($tmp,$dir.$file))$out[]='public/images/uploads/'.$file;}return $out;}
+function save_event_images($field,$dir){
+    if(empty($_FILES[$field]['name']) || !is_array($_FILES[$field]['name'])) return [];
+    return sbg_upload_image_list($field, 'public/images/uploads');
+}
+
 if($_SERVER['REQUEST_METHOD']==='POST'){if(!is_string($_POST['csrf_token']??null)||!hash_equals($_SESSION['events_csrf'],$_POST['csrf_token']))$error='Session expired. Refresh and try again.';else try{$action=$_POST['action']??'';
  if($action==='delete_event'){$q=$db->prepare("DELETE FROM events WHERE id=?");$q->execute([(int)($_POST['event_id']??0)]);$success='Event deleted.';}
  elseif($action==='save_event'){$id=(int)($_POST['event_id']??0);$title=trim((string)($_POST['title']??''));$type=(string)($_POST['type']??'past');$date=trim((string)($_POST['date']??''));$loc=trim((string)($_POST['location']??''));$desc=trim((string)($_POST['description']??''));$link=trim((string)($_POST['link']??''));
