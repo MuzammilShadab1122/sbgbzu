@@ -120,7 +120,7 @@ require_once __DIR__ . '/includes/header.php';
         <div>
             <p class="text-xs font-black uppercase tracking-widest text-emerald-500">AWS Student Community Day 2026</p>
             <h1 class="text-3xl font-black mt-2">Verified Attendees</h1>
-            <p class="text-sm opacity-70 mt-2">Only email addresses marked as verified can generate an attendee card.</p>
+            <p class="text-sm opacity-70 mt-2">Manage attendee email verification and assigned IDs for event entry.</p>
         </div>
         <a href="<?= is_super_admin() ? 'admin.php' : 'index.php' ?>" class="rounded-xl border border-slate-300 dark:border-white/20 px-4 py-2 text-sm font-bold"><?= is_super_admin() ? 'Back to Admin' : 'Back to Website' ?></a>
     </div>

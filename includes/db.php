@@ -137,7 +137,7 @@ try {
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB;");
 
-    // Verified attendee eligibility for automatic attendee card generation.
+    // Verified attendee email and ID records for event administration.
     $db->exec("CREATE TABLE IF NOT EXISTS `attendee_eligibility` (
         `id` INT AUTO_INCREMENT PRIMARY KEY,
         `email` VARCHAR(254) NOT NULL,
@@ -147,27 +147,6 @@ try {
         `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY `uq_attendee_eligibility_email` (`email`),
         KEY `idx_attendee_eligibility_status` (`status`)
-    ) ENGINE=InnoDB;");
-
-    // Store the first successful attendee name against each verified email.
-    try {
-        $nameColumn = $db->query("SHOW COLUMNS FROM `attendee_eligibility` LIKE 'attendee_name'")->rowCount();
-        if ($nameColumn === 0) {
-            $db->exec("ALTER TABLE `attendee_eligibility` ADD COLUMN `attendee_name` VARCHAR(210) NULL AFTER `email`");
-        }
-    } catch (Exception $e) {
-        error_log('Attendee name-lock migration failed: ' . $e->getMessage());
-    }
-
-    // Attendee Card Requests Table (AWS Student Community Day Virtual Pass Applications)
-    $db->exec("CREATE TABLE IF NOT EXISTS `attendee_card_requests` (
-        `id` INT AUTO_INCREMENT PRIMARY KEY,
-        `name` VARCHAR(255) NOT NULL,
-        `email` VARCHAR(255) NOT NULL,
-        `image_path` VARCHAR(255) NOT NULL,
-        `status` VARCHAR(50) NOT NULL DEFAULT 'pending',
-        `ip_address` VARCHAR(100) DEFAULT NULL,
-        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB;");
 
     // Dynamic column migrations for existing databases
