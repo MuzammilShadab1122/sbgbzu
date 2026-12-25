@@ -114,7 +114,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="grid gap-6 lg:grid-cols-2">
         <section class="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] p-6 sm:p-8 shadow-md">
             <div class="flex items-center gap-4 mb-7">
-                <img src="<?php echo htmlspecialchars($member['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>?v=<?php echo time(); ?>"
+                <img src="<?php echo htmlspecialchars(sbg_media_url($member['image'] ?: 'public/images/AWS-MembersPics/default.png'), ENT_QUOTES, 'UTF-8'); ?>?v=<?php echo time(); ?>"
                      alt="Profile photo"
                      class="h-24 w-24 rounded-2xl object-cover border border-purple-500/30 shadow-lg">
                 <div>
