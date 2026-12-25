@@ -35,9 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $stmt = $db->prepare("INSERT INTO `event_signups` (`name`, `email`, `university`, `event_name`, `ip_address`) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute([$name, $email, $university, $eventName, $ip]);
 
-            // Query total registrations (base 582 + count)
+            // Query total registrations (base 600 + new website signups)
             $dbSignups = (int)$db->query("SELECT COUNT(*) FROM `event_signups` WHERE `event_name` = 'AWS Student Community Day Multan 2026'")->fetchColumn();
-            $totalCount = 582 + $dbSignups;
+            $totalCount = 600 + $dbSignups;
 
             $_SESSION['community_day_registered'] = true;
             $_SESSION['community_day_name'] = $name;
@@ -276,12 +276,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'apply
     }
 }
 
-// Fetch current count for Community Day (Base: 582)
+// Fetch current count for Community Day (Base: 600)
 $dbSignups = 0;
 try {
     $dbSignups = (int)$db->query("SELECT COUNT(*) FROM `event_signups` WHERE `event_name` = 'AWS Student Community Day Multan 2026'")->fetchColumn();
 } catch (Exception $e) {}
-$communityDayCount = 582 + $dbSignups;
+$communityDayCount = 600 + $dbSignups;
 $isRegistered = !empty($_SESSION['community_day_registered']);
 
 require_once 'includes/header.php';
@@ -677,6 +677,34 @@ $stat_rows = [
                 </div>
             </div>
 
+        </div>
+    </div>
+</section>
+
+<!-- COMMUNITY DAY ATTENDANCE HIGHLIGHTS -->
+<section id="community-day-attendance" class="relative overflow-hidden bg-[#0c041c] px-4 py-12 sm:px-6 lg:px-10 border-b border-purple-500/20">
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(168,85,247,0.12),transparent_70%)]"></div>
+    <div class="relative z-10 mx-auto max-w-5xl">
+        <div class="mx-auto mb-7 max-w-2xl text-center">
+            <p class="text-xs font-black uppercase tracking-[0.24em] text-amber-400">AWS Student Community Day Multan 2026</p>
+            <h2 class="mt-2 text-2xl font-black text-white font-space sm:text-3xl">A Community That Showed Up!</h2>
+            <p class="mt-2 text-sm text-slate-300">A snapshot of the event's reach and on-ground participation.</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-3xl border border-purple-400/25 bg-white/[0.04] p-7 text-center shadow-xl shadow-purple-950/20 backdrop-blur">
+                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-300">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m16-13a4 4 0 010 8m4 5v-2a4 4 0 00-3-3.87M9 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
+                </div>
+                <p class="font-space text-4xl font-black text-white sm:text-5xl">600+</p>
+                <p class="mt-2 text-xs font-black uppercase tracking-[0.18em] text-purple-200">Total Registrations</p>
+            </div>
+            <div class="rounded-3xl border border-amber-400/25 bg-white/[0.04] p-7 text-center shadow-xl shadow-amber-950/20 backdrop-blur">
+                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5 2a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>
+                </div>
+                <p class="font-space text-4xl font-black text-white sm:text-5xl">530+</p>
+                <p class="mt-2 text-xs font-black uppercase tracking-[0.18em] text-amber-200">Attendees Checked In</p>
+            </div>
         </div>
     </div>
 </section>
