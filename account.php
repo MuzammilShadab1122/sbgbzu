@@ -2,6 +2,7 @@
 // account.php - Member self-service account settings
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/storage.php';
 
 check_auth();
 
@@ -51,8 +52,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'change_photo') {
         if (!isset($_FILES['profile_photo']) || $_FILES['profile_photo']['error'] !== UPLOAD_ERR_OK) {
             $error = 'Please select a profile photo to upload.';
-        } elseif ($_FILES['profile_photo']['size'] > 5 * 1024 * 1024) {
-            $error = 'Profile photo must be 5 MB or smaller.';
         } else {
             $tmp = $_FILES['profile_photo']['tmp_name'];
             $imageInfo = @getimagesize($tmp);
@@ -65,32 +64,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$imageInfo || !isset($allowed[$imageInfo[2]])) {
                 $error = 'Please upload a valid JPG, PNG, or WebP image.';
             } else {
-                if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
-                    $error = 'Unable to prepare the profile photo directory.';
-                } else {
+                try {
                     $extension = $allowed[$imageInfo[2]];
-                    $filename = 'member_' . (int)$member['id'] . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
-                    $destination = $uploadDir . $filename;
-
-                    if (move_uploaded_file($tmp, $destination)) {
-                        $newRelativePath = $relativeUploadDir . $filename;
+                    $file = $_FILES['profile_photo'];
+                    $file['size'] = (int) ($file['size'] ?? 0);
+                    $newRelativePath = sbg_upload_image_file($file, 'public/images/AWS-MembersPics');
+                    if ($newRelativePath) {
                         $oldImage = $member['image'] ?? '';
 
                         $stmt = $db->prepare("UPDATE members SET image = ? WHERE id = ?");
                         $stmt->execute([$newRelativePath, $member['id']]);
 
-                        if ($oldImage && strpos($oldImage, $relativeUploadDir) === 0 && basename($oldImage) !== 'default.png') {
-                            $oldPath = __DIR__ . '/' . ltrim($oldImage, '/');
-                            if (is_file($oldPath)) {
-                                @unlink($oldPath);
-                            }
-                        }
+                        // Keep the previous EC2 copy during the S3 migration for safe rollback.
 
                         $success = 'Your profile photo has been updated successfully.';
                         $member = get_logged_member();
-                    } else {
-                        $error = 'Unable to save the uploaded profile photo.';
                     }
+                } catch (Throwable $e) {
+                    error_log('Profile photo S3 upload failed: ' . $e->getMessage());
+                    $error = $e instanceof RuntimeException ? $e->getMessage() : 'Unable to save the uploaded profile photo.';
                 }
             }
         }
