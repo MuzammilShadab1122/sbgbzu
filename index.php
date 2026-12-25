@@ -390,12 +390,7 @@ $stat_rows = [
                             <div class="absolute -inset-4 rounded-full bg-purple-500/10 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                             <div class="animate-[float_4s_ease-in-out_infinite] w-24 h-24 flex items-center justify-center text-slate-350">
                                 <?php 
-                                    $isSvg = pathinfo(sbg_media_url($badge['image']), PATHINFO_EXTENSION) === 'svg';
-                                    if ($isSvg && file_exists(sbg_media_url($badge['image']))) {
-                                        echo file_get_contents(sbg_media_url($badge['image']));
-                                    } else {
-                                        echo '<img src="' . htmlspecialchars(sbg_media_url($badge['image'])) . '" alt="' . htmlspecialchars($badge['name']) . '" class="w-full h-full object-contain">';
-                                    }
+                                    echo '<img src="' . htmlspecialchars(sbg_media_url($badge['image']), ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars($badge['name'], ENT_QUOTES, 'UTF-8') . '" class="w-full h-full object-contain">';
                                 ?>
                             </div>
                         </div>
