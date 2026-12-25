@@ -9,7 +9,7 @@ function esc($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-
 try {
     $column = $db->query("SHOW COLUMNS FROM attendee_eligibility LIKE 'attendee_id'")->fetch();
     if (!$column) {
-        $db->exec("ALTER TABLE attendee_eligibility ADD COLUMN attendee_id VARCHAR(100) NULL AFTER attendee_name");
+        $db->exec("ALTER TABLE attendee_eligibility ADD COLUMN attendee_id VARCHAR(100) NULL AFTER email");
     }
     $index = $db->query("SHOW INDEX FROM attendee_eligibility WHERE Key_name = 'uq_attendee_eligibility_attendee_id'")->fetch();
     if (!$index) {
