@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         <?php $mb_code = $current_member['member_code'] ?? ('SBG-' . sprintf('%03d', $current_member['id'])); ?>
         <div class="mb-8 rounded-3xl border border-purple-500/20 bg-purple-500/5 p-6 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
             <div class="flex items-center gap-4 text-left">
-                <img src="<?php echo $current_member['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" class="h-16 w-16 rounded-2xl object-cover border border-purple-500/30 shadow-lg">
+                <img src="<?php echo sbg_media_url($current_member['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" class="h-16 w-16 rounded-2xl object-cover border border-purple-500/30 shadow-lg">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 class="text-xl font-black text-slate-900 dark:text-white font-space"><?php echo htmlspecialchars($current_member['name']); ?></h2>
@@ -168,7 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     <div>
                         <!-- Swag Image Header -->
                         <div class="relative w-full h-48 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 overflow-hidden flex items-center justify-center p-4 mb-5">
-                            <img src="<?php echo htmlspecialchars($swag['image'] ?? ''); ?>" alt="<?php echo htmlspecialchars($swag['name'] ?? ''); ?>" class="h-full w-full object-contain">
+                            <img src="<?php echo htmlspecialchars(sbg_media_url($swag['image'] ?? '')); ?>" alt="<?php echo htmlspecialchars($swag['name'] ?? ''); ?>" class="h-full w-full object-contain">
                             
                             <span class="absolute top-3 right-3 rounded-full bg-purple-600/90 backdrop-blur-md px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-lg">
                                 ⚡ <?php echo number_format($swag['points'] ?? 0, 2); ?> PTS
@@ -199,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                                         data-id="<?php echo $swag['id']; ?>" 
                                         data-name="<?php echo htmlspecialchars($swag['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" 
                                         data-pts="<?php echo floatval($swag['points'] ?? 0); ?>" 
-                                        data-img="<?php echo htmlspecialchars($swag['image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" 
+                                        data-img="<?php echo htmlspecialchars(sbg_media_url($swag['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" 
                                         onclick="openClaimModal(this)" 
                                         class="rounded-full bg-purple-600 hover:bg-purple-500 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white transition-all shadow-md shadow-purple-600/20 cursor-pointer">
                                     Cart / Claim Swag
@@ -329,7 +329,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     <?php foreach ($my_requests as $req): ?>
                         <div class="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] p-4 text-xs">
                             <div class="flex items-center gap-3">
-                                <img src="<?php echo htmlspecialchars($req['swag_image'] ?? ''); ?>" class="h-10 w-10 rounded-xl object-contain bg-white/10 p-1">
+                                <img src="<?php echo htmlspecialchars(sbg_media_url($req['swag_image'] ?? '')); ?>" class="h-10 w-10 rounded-xl object-contain bg-white/10 p-1">
                                 <div>
                                     <h4 class="font-bold text-slate-900 dark:text-white"><?php echo htmlspecialchars($req['swag_name'] ?? ''); ?></h4>
                                     <p class="text-[10px] text-slate-500">Points Spent: <span class="text-amber-500 font-bold"><?php echo number_format($req['points_spent'] ?? 0, 2); ?> PTS</span></p>
