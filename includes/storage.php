@@ -95,6 +95,46 @@ if (!function_exists('sbg_upload_image_file')) {
     }
 }
 
+if (!function_exists('sbg_store_uploaded_temp_file')) {
+    /**
+     * Store a validated temporary upload under a caller-generated public/images path.
+     * Used by existing admin handlers while they are migrated to the common upload API.
+     */
+    function sbg_store_uploaded_temp_file(string $tmp, string $relativePath): bool
+    {
+        if ($tmp === '' || !is_uploaded_file($tmp)) {
+            throw new RuntimeException('The uploaded image could not be verified.');
+        }
+        $relativePath = ltrim(str_replace('\\\\', '/', $relativePath), '/');
+        if (strpos($relativePath, 'public/images/') !== 0 || strpos($relativePath, '..') !== false) {
+            throw new RuntimeException('Invalid image destination.');
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
+        $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        if (!in_array($mime, $allowed, true) || !@getimagesize($tmp)) {
+            throw new RuntimeException('Only valid JPG, PNG, WEBP, or GIF images are allowed.');
+        }
+        if (filesize($tmp) > 12 * 1024 * 1024) {
+            throw new RuntimeException('Each image must be 12 MB or smaller.');
+        }
+
+        $destination = 's3://' . SBG_MEDIA_BUCKET . '/website/' . $relativePath;
+        $command = ['aws', 's3', 'cp', $tmp, $destination, '--region', SBG_MEDIA_REGION, '--only-show-errors'];
+        $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+        $process = @proc_open($command, $descriptors, $pipes);
+        if (!is_resource($process)) throw new RuntimeException('Could not start AWS CLI for S3 upload.');
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]); fclose($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]); fclose($pipes[2]);
+        $status = proc_close($process);
+        if ($status !== 0) {
+            error_log('SBG S3 upload failed: ' . trim((string) $stderr . ' ' . (string) $stdout));
+            throw new RuntimeException('Could not save the image to S3. Check EC2 role permissions.');
+        }
+        return true;
+    }
+}
+
 if (!function_exists('sbg_upload_image_list')) {
     /** Upload a standard PHP multiple-file input and return its relative paths. */
     function sbg_upload_image_list(string $field, string $directory): array
