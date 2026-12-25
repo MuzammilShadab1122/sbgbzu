@@ -105,7 +105,7 @@ if (!function_exists('get_member_tier_class')) {
                        data-rank="0">
                         
                         <div class="relative mb-3">
-                            <img src="<?php echo $leader_spotlight['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" 
+                            <img src="<?php echo sbg_media_url($leader_spotlight['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" 
                                  alt="<?php echo $leader_spotlight['name']; ?>" 
                                  class="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover border-2 border-amber-500/50 shadow-md ring-4 ring-amber-500/15 group-hover:ring-amber-500/30 transition-all">
                             <span class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-3 py-0.5 text-[8px] font-black uppercase tracking-wider text-black shadow whitespace-nowrap">
@@ -149,7 +149,7 @@ if (!function_exists('get_member_tier_class')) {
                            data-img="<?php echo htmlspecialchars($lead['image']); ?>"
                            data-rank="0">
                             
-                            <img src="<?php echo $lead['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" 
+                            <img src="<?php echo sbg_media_url($lead['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" 
                                  alt="<?php echo $lead['name']; ?>" 
                                  class="h-14 w-14 sm:h-16 sm:w-16 rounded-full object-cover border border-slate-200 dark:border-white/10 shadow-sm ring-2 ring-transparent group-hover:ring-purple-500/30 transition-all">
                             
@@ -237,7 +237,7 @@ if (!function_exists('get_member_tier_class')) {
                                    data-rank="0">
                                     
                                     <div class="relative mb-3">
-                                        <img src="<?php echo $spot['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" 
+                                        <img src="<?php echo sbg_media_url($spot['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" 
                                              alt="<?php echo $spot['name']; ?>" 
                                              class="h-20 w-20 sm:h-22 sm:w-22 rounded-full object-cover border-2 border-purple-500/30 dark:border-purple-400/40 shadow-lg ring-4 ring-purple-500/10 group-hover:ring-purple-500/30 transition-all">
                                         <span class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-purple-600 px-2.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-white shadow whitespace-nowrap">
@@ -282,7 +282,7 @@ if (!function_exists('get_member_tier_class')) {
                                    data-img="<?php echo htmlspecialchars($m['image']); ?>"
                                    data-rank="0">
                                     
-                                    <img src="<?php echo $m['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" 
+                                    <img src="<?php echo sbg_media_url($m['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" 
                                          alt="<?php echo $m['name']; ?>" 
                                          class="h-14 w-14 sm:h-16 sm:w-16 rounded-full object-cover border border-slate-200 dark:border-white/10 shadow-sm ring-2 ring-transparent group-hover:ring-purple-500/30 transition-all">
                                     
