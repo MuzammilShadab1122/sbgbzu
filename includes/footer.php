@@ -8,10 +8,10 @@
         <!-- Floating Stickers in background -->
         <div class="pointer-events-none absolute inset-0 z-0 hidden lg:block overflow-hidden">
             <div class="absolute -right-6 -top-3 h-20 w-20 opacity-10 animate-float" style="animation-delay: 1s;">
-                <img src="public/images/stickers/aws.png" alt="" class="h-full w-full object-contain">
+                <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/stickers/aws.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="h-full w-full object-contain">
             </div>
             <div class="absolute -left-6 bottom-4 h-20 w-20 opacity-10 animate-float" style="animation-delay: 3s;">
-                <img src="public/images/stickers/cloud.png" alt="" class="h-full w-full object-contain">
+                <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/stickers/cloud.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="h-full w-full object-contain">
             </div>
         </div>
 
@@ -21,7 +21,7 @@
                 <!-- Brand Profile -->
                 <div class="md:col-span-2">
                     <div class="flex items-center gap-4">
-                        <img src="public/images/sbg-logo.png" alt="AWS SBG BZU logo" class="w-[100px] h-[100px] rounded-full object-cover shrink-0 ring-2 ring-purple-500/20 shadow-md" style="width: 100px; height: 100px;">
+                        <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/sbg-logo.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS SBG BZU logo" class="w-[100px] h-[100px] rounded-full object-cover shrink-0 ring-2 ring-purple-500/20 shadow-md" style="width: 100px; height: 100px;">
                         <div>
                             <p class="text-base font-black tracking-tight text-slate-900 dark:text-white">
                                 AWS Student Builder Group BZU
