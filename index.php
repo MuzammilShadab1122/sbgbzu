@@ -333,7 +333,7 @@ $stat_rows = [
                     <div class="relative">
                         <!-- rotating border decal -->
                         <div class="absolute -inset-4 rounded-full border-2 border-dashed border-purple-500/20 animate-[spin_35s_linear_infinite] pointer-events-none"></div>
-                        <img src="public/images/AWS-MembersPics/Mehdi Hassan.jpeg" alt="Mehdi Hassan" class="h-64 w-64 sm:h-72 sm:w-72 rounded-full border-4 border-slate-200 dark:border-purple-650 object-cover shadow-xl">
+                        <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/AWS-MembersPics/Mehdi Hassan.jpeg'), ENT_QUOTES, 'UTF-8'); ?>" alt="Mehdi Hassan" class="h-64 w-64 sm:h-72 sm:w-72 rounded-full border-4 border-slate-200 dark:border-purple-650 object-cover shadow-xl">
                         
                         <!-- Top-right BZU Multan badge -->
                         <div class="absolute -right-4 top-8 rounded-full bg-white border border-slate-200/50 px-4 py-2 flex items-center gap-1.5 shadow-lg z-20">
@@ -347,10 +347,10 @@ $stat_rows = [
 
                         <!-- Left-stacked glassmorphic stickers -->
                         <div class="absolute -left-8 sm:-left-12 top-10 sm:top-14 h-16 w-16 sm:h-20 sm:w-20 rounded-2xl backdrop-blur-xl bg-white/10 dark:bg-white/5 border border-white/20 shadow-lg flex items-center justify-center p-3 z-20 animate-float">
-                            <img src="public/images/stickers/cloud.png" alt="Cloud Sticker" class="w-full h-full object-contain">
+                            <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/stickers/cloud.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Cloud Sticker" class="w-full h-full object-contain">
                         </div>
                         <div class="absolute -left-6 sm:-left-10 top-[110px] sm:top-[160px] h-16 w-16 sm:h-20 sm:w-20 rounded-2xl backdrop-blur-xl bg-white/10 dark:bg-white/5 border border-white/20 shadow-lg flex items-center justify-center p-3.5 z-20 animate-float" style="animation-delay: 2s;">
-                            <img src="public/images/stickers/aws.png" alt="AWS Sticker" class="w-full h-full object-contain">
+                            <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/stickers/aws.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS Sticker" class="w-full h-full object-contain">
                         </div>
 
                         <!-- Right-side 1st In Multan floating card -->
@@ -390,11 +390,11 @@ $stat_rows = [
                             <div class="absolute -inset-4 rounded-full bg-purple-500/10 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                             <div class="animate-[float_4s_ease-in-out_infinite] w-24 h-24 flex items-center justify-center text-slate-350">
                                 <?php 
-                                    $isSvg = pathinfo($badge['image'], PATHINFO_EXTENSION) === 'svg';
-                                    if ($isSvg && file_exists($badge['image'])) {
-                                        echo file_get_contents($badge['image']);
+                                    $isSvg = pathinfo(sbg_media_url($badge['image']), PATHINFO_EXTENSION) === 'svg';
+                                    if ($isSvg && file_exists(sbg_media_url($badge['image']))) {
+                                        echo file_get_contents(sbg_media_url($badge['image']));
                                     } else {
-                                        echo '<img src="' . htmlspecialchars($badge['image']) . '" alt="' . htmlspecialchars($badge['name']) . '" class="w-full h-full object-contain">';
+                                        echo '<img src="' . htmlspecialchars(sbg_media_url($badge['image'])) . '" alt="' . htmlspecialchars($badge['name']) . '" class="w-full h-full object-contain">';
                                     }
                                 ?>
                             </div>
@@ -438,7 +438,7 @@ $stat_rows = [
                            data-img="<?php echo htmlspecialchars($star_member['image']); ?>"
                            data-rank="0">
                             
-                            <img src="<?php echo $star_member['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" alt="<?php echo $star_member['name']; ?>" class="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover border border-amber-500 shadow-md group-hover:scale-105 transition-transform duration-300">
+                            <img src="<?php echo sbg_media_url($star_member['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" alt="<?php echo $star_member['name']; ?>" class="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover border border-amber-500 shadow-md group-hover:scale-105 transition-transform duration-300">
                             
                             <div class="min-w-0 flex-grow pt-1">
                                 <h3 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white group-hover:text-purple-650 dark:group-hover:text-amber-400 transition-colors font-space"><?php echo $star_member['name']; ?></h3>
@@ -489,7 +489,7 @@ $stat_rows = [
                                data-rank="0">
                                 
                                 <span class="text-xs font-black text-purple-500 dark:text-purple-550/50 w-4"><?php echo $idx + 1; ?></span>
-                                <img src="<?php echo $g['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10" alt="">
+                                <img src="<?php echo sbg_media_url($g['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10" alt="">
                                 <div class="min-w-0 flex-grow">
                                     <p class="truncate text-sm font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors"><?php echo $g['name']; ?></p>
                                     <p class="truncate text-[9px] text-slate-505 dark:text-zinc-550 mt-0.5"><?php echo $g['role']; ?></p>
@@ -548,7 +548,7 @@ $stat_rows = [
                     <!-- Glowing backgrounds -->
                     <div class="absolute -inset-4 rounded-3xl bg-purple-500/10 blur-xl pointer-events-none"></div>
                     <div class="relative rounded-3xl border border-slate-200 dark:border-white/10 overflow-hidden bg-slate-950 shadow-2xl">
-                        <img src="public/images/cloud_architecture_illustration.png" alt="AWS Cloud Infrastructure Illustration" class="w-full h-auto object-cover opacity-90 hover:scale-105 transition-transform duration-500">
+                        <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/cloud_architecture_illustration.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS Cloud Infrastructure Illustration" class="w-full h-auto object-cover opacity-90 hover:scale-105 transition-transform duration-500">
                     </div>
                 </div>
             </div>
@@ -630,7 +630,7 @@ $stat_rows = [
                     ?>
                         <div class="flex items-center gap-4 rounded-3xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-white/[0.03] px-6 py-4 min-w-[280px] sm:min-w-[320px] shrink-0 shadow-md backdrop-blur-md hover:border-purple-500/40 transition-all">
                             <div class="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white dark:bg-white p-2 flex items-center justify-center shrink-0 border border-slate-200/80 dark:border-white/20 shadow-sm">
-                                <img src="<?php echo htmlspecialchars($partner['logo']); ?>" alt="<?php echo htmlspecialchars($partner['name']); ?>" class="max-h-full max-w-full object-contain">
+                                <img src="<?php echo htmlspecialchars(sbg_media_url($partner['logo'])); ?>" alt="<?php echo htmlspecialchars($partner['name']); ?>" class="max-h-full max-w-full object-contain">
                             </div>
                             <div class="min-w-0">
                                 <p class="text-sm sm:text-base font-black text-slate-900 dark:text-white font-space truncate"><?php echo htmlspecialchars($partner['name']); ?></p>
@@ -690,7 +690,7 @@ $stat_rows = [
                                 <span class="absolute -right-3 bottom-3 h-7 w-7 sm:h-9 sm:w-9 rounded-full bg-purple-500/70"></span>
 
                                 <div class="vc-photo relative aspect-[3/4] w-full overflow-hidden rounded-[999px] border-2 border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#0c0817]">
-                                    <img src="<?php echo htmlspecialchars($vol['photo']); ?>" alt="<?php echo htmlspecialchars($vol['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
+                                    <img src="<?php echo htmlspecialchars(sbg_media_url($vol['photo'])); ?>" alt="<?php echo htmlspecialchars($vol['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
                                 </div>
                             </div>
                             <div class="vc-info mt-4 min-h-[84px] px-1 text-center">
@@ -804,7 +804,7 @@ $stat_rows = [
                                 <span class="absolute -right-3 bottom-3 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-purple-500/70"></span>
 
                                 <div class="mgc-photo relative aspect-[3/4] w-full overflow-hidden rounded-[999px] border-2 border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#0c0817]">
-                                    <img src="<?php echo htmlspecialchars($guest['photo']); ?>" alt="<?php echo htmlspecialchars($guest['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
+                                    <img src="<?php echo htmlspecialchars(sbg_media_url($guest['photo'])); ?>" alt="<?php echo htmlspecialchars($guest['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
                                 </div>
                             </div>
                             <div class="mgc-info mt-4 min-h-[60px] px-1 text-center">
