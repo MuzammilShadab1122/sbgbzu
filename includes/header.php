@@ -360,7 +360,7 @@ if ($current_page === 'index') {
             <!-- Brand Logo & Name -->
             <a href="index.php" class="flex items-center gap-3.5 group">
                 <div class="relative overflow-hidden rounded-full h-14 w-14 sm:h-[58px] sm:w-[58px] ring-2 ring-purple-500/30 shadow-md shrink-0 bg-white dark:bg-black/40">
-                    <img src="public/images/sbg-logo.png" alt="AWS SBG BZU logo" class="h-full w-full object-cover">
+                    <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/sbg-logo.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS SBG BZU logo" class="h-full w-full object-cover">
                 </div>
                 <div class="leading-tight">
                     <span class="block text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-purple-600 dark:text-purple-400">
