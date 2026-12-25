@@ -149,6 +149,18 @@ try {
         KEY `idx_attendee_eligibility_status` (`status`)
     ) ENGINE=InnoDB;");
 
+    // Legacy attendee-card cleanup. Card-only tables and the old name-lock column
+    // are removed after this feature is deployed; attendee IDs and verification remain.
+    try {
+        $db->exec("DROP TABLE IF EXISTS `attendee_card_requests`");
+        $nameColumn = $db->query("SHOW COLUMNS FROM `attendee_eligibility` LIKE 'attendee_name'")->fetch();
+        if ($nameColumn) {
+            $db->exec("ALTER TABLE `attendee_eligibility` DROP COLUMN `attendee_name`");
+        }
+    } catch (Throwable $e) {
+        error_log('Legacy attendee-card database cleanup failed: ' . $e->getMessage());
+    }
+
     // Dynamic column migrations for existing databases
     try {
         $colCheck = $db->query("SHOW COLUMNS FROM `members` LIKE 'member_code'")->rowCount();
