@@ -1795,7 +1795,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                         data-pts="<?php echo floatval($swag['points'] ?? 0); ?>"
                                         data-stock="<?php echo intval($swag['stock'] ?? 0); ?>"
                                         data-desc="<?php echo htmlspecialchars($swag['description'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-img="<?php echo htmlspecialchars($swag['image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-img="<?php echo htmlspecialchars(sbg_media_url($swag['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                         onclick="openEditSwagModal(this)"
                                         class="rounded-full bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 px-3.5 py-1.5 text-[9px] font-black uppercase tracking-widest text-slate-700 dark:text-zinc-350 cursor-pointer">
                                         Edit
