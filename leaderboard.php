@@ -61,7 +61,7 @@ $rest_rankings = array_slice($active_participants, 3);
                     <span class="absolute top-4 left-4 flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 dark:bg-zinc-700 text-[10px] font-black text-slate-800 dark:text-zinc-300">
                         02
                     </span>
-                    <img src="<?php echo $p['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" class="h-16 w-16 rounded-2xl object-cover border-2 border-slate-350 dark:border-zinc-500 shadow-md mb-3" alt="">
+                    <img src="<?php echo sbg_media_url($p['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" class="h-16 w-16 rounded-2xl object-cover border-2 border-slate-350 dark:border-zinc-500 shadow-md mb-3" alt="">
                     <h4 class="text-base font-black text-slate-900 dark:text-white group-hover:text-purple-650 dark:group-hover:text-purple-450 transition-colors font-space truncate w-full"><?php echo $p['name']; ?></h4>
                     <p class="text-[10px] text-slate-550 dark:text-zinc-450 truncate w-full"><?php echo $p['role']; ?></p>
                     <p class="mt-3 text-lg font-black text-slate-700 dark:text-zinc-300 leading-none"><?php echo number_format($p['points'], 2); ?> <span class="text-[10px] font-bold uppercase">PTS</span></p>
@@ -90,7 +90,7 @@ $rest_rankings = array_slice($active_participants, 3);
                     <span class="absolute top-4 left-4 flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-[10px] font-black text-black shadow-sm">
                         01
                     </span>
-                    <img src="<?php echo $p['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" class="h-20 w-20 rounded-2xl object-cover border-2 border-amber-500 shadow-lg mb-3" alt="">
+                    <img src="<?php echo sbg_media_url($p['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" class="h-20 w-20 rounded-2xl object-cover border-2 border-amber-500 shadow-lg mb-3" alt="">
                     <h4 class="text-lg font-black text-slate-900 dark:text-white group-hover:text-purple-650 dark:group-hover:text-purple-450 transition-colors font-space truncate w-full"><?php echo $p['name']; ?></h4>
                     <p class="text-xs text-amber-600 dark:text-amber-300 font-bold truncate w-full"><?php echo $p['role']; ?></p>
                     <p class="mt-3 text-2xl font-black text-amber-605 dark:text-amber-400 leading-none"><?php echo number_format($p['points'], 2); ?> <span class="text-xs font-bold uppercase">PTS</span></p>
@@ -116,7 +116,7 @@ $rest_rankings = array_slice($active_participants, 3);
                     <span class="absolute top-4 left-4 flex h-7 w-7 items-center justify-center rounded-full bg-amber-700 text-[10px] font-black text-white">
                         03
                     </span>
-                    <img src="<?php echo $p['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" class="h-16 w-16 rounded-2xl object-cover border-2 border-amber-700 shadow-md mb-3" alt="">
+                    <img src="<?php echo sbg_media_url($p['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" class="h-16 w-16 rounded-2xl object-cover border-2 border-amber-700 shadow-md mb-3" alt="">
                     <h4 class="text-base font-black text-slate-900 dark:text-white group-hover:text-purple-650 dark:group-hover:text-purple-450 transition-colors font-space truncate w-full"><?php echo $p['name']; ?></h4>
                     <p class="text-[10px] text-slate-550 dark:text-zinc-450 truncate w-full"><?php echo $p['role']; ?></p>
                     <p class="mt-3 text-lg font-black text-amber-700 dark:text-amber-650 leading-none"><?php echo number_format($p['points'], 2); ?> <span class="text-[10px] font-bold uppercase">PTS</span></p>
@@ -191,7 +191,7 @@ $rest_rankings = array_slice($active_participants, 3);
                                     <?php echo $rank; ?>
                                 </span>
                                 <!-- Member Avatar -->
-                                <img src="<?php echo $p['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" alt="<?php echo $p['name']; ?>" class="h-10 w-10 sm:h-12 sm:w-12 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0">
+                                <img src="<?php echo sbg_media_url($p['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" alt="<?php echo $p['name']; ?>" class="h-10 w-10 sm:h-12 sm:w-12 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0">
                                 <!-- Text Details -->
                                 <div class="min-w-0">
                                     <p class="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate font-space"><?php echo $p['name']; ?></p>
