@@ -1892,7 +1892,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                             <!-- Member & Swag Info -->
                             <div class="flex flex-wrap items-center gap-4">
                                 <div class="flex items-center gap-3">
-                                    <img src="<?php echo (!empty($req['member_image']) ? htmlspecialchars(sbg_media_url($req['member_image']), ENT_QUOTES, 'UTF-8') : 'public/images/AWS-MembersPics/default.png'); ?>"
+                                    <img src="<?php echo (!empty($req['member_image']) ? htmlspecialchars(sbg_media_url($req['member_image']), ENT_QUOTES, 'UTF-8') : sbg_media_url('public/images/AWS-MembersPics/default.png')); ?>"
                                         class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10">
                                     <div>
                                         <div class="flex items-center gap-2">
