@@ -16,6 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($loginResult === 'admin') {
             header('Location: admin_attendees.php');
             exit;
+        } elseif ($loginResult === 'events_admin') {
+            header('Location: events_admin.php');
+            exit;
+        } elseif ($loginResult === 'blog_admin') {
+            header('Location: blog_admin.php');
+            exit;
         } elseif ($loginResult === 'member') {
             header('Location: store.php');
             exit;
