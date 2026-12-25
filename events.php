@@ -66,7 +66,7 @@ foreach ($events as $e) {
                         <?php if (count($photos) > 1): ?>
                             <div class="gallery-slider group relative h-56 w-full overflow-hidden bg-black">
                                 <div class="absolute inset-0 z-0 overflow-hidden">
-                                    <?php foreach ($photos as $idx => sbg_media_url($img)): ?>
+                                    <?php foreach ($photos as $idx => $img): ?>
                                         <div class="slider-slide absolute inset-0 transition-all duration-700 <?php echo $idx === 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'; ?>">
                                             <img src="<?php echo htmlspecialchars(sbg_media_url($img)); ?>" alt="<?php echo htmlspecialchars($e['title']); ?>" class="h-full w-full object-cover">
                                         </div>
@@ -159,7 +159,7 @@ foreach ($events as $e) {
                     <!-- Carousel Slide Container -->
                     <div class="absolute inset-0 z-0 overflow-hidden">
                         <?php if (count($gallery) > 0): ?>
-                            <?php foreach ($gallery as $idx => sbg_media_url($img)): ?>
+                            <?php foreach ($gallery as $idx => $img): ?>
                                 <div class="slider-slide absolute inset-0 transition-all duration-700 <?php echo $idx === 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'; ?>">
                                     <img src="<?php echo sbg_media_url($img); ?>" alt="<?php echo $e['title']; ?>" class="h-full w-full object-cover">
                                 </div>
