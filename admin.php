@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                         mkdir('public/images/AWS-MembersPics/', 0755, true);
                     }
 
-                    if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                    if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                         $imagePath = $targetFile;
                     }
                 }
@@ -222,7 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_main_' . basename($_FILES['image']['name']);
                 $targetFile = $uploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $allPhotos[] = $targetFile;
                 }
             }
@@ -233,7 +233,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     if ($_FILES['gallery_images']['error'][$key] === UPLOAD_ERR_OK) {
                         $filename = time() . '_' . $key . '_' . basename($name);
                         $targetFile = $uploadDir . $filename;
-                        if (move_uploaded_file($_FILES['gallery_images']['tmp_name'][$key], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['gallery_images']['tmp_name'][$key], $targetFile)) {
                             $allPhotos[] = $targetFile;
                         }
                     }
@@ -272,7 +272,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     if ($_FILES['additional_gallery_images']['error'][$key] === UPLOAD_ERR_OK) {
                         $filename = time() . '_' . $key . '_' . basename($name);
                         $targetFile = $uploadDir . $filename;
-                        if (move_uploaded_file($_FILES['additional_gallery_images']['tmp_name'][$key], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['additional_gallery_images']['tmp_name'][$key], $targetFile)) {
                             $newPhotos[] = $targetFile;
                         }
                     }
@@ -327,7 +327,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['image']['name']);
                 $targetFile = $badgeUploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $imagePath = $targetFile;
                 }
             }
@@ -350,7 +350,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['logo']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['logo']['name']);
                 $targetFile = $partnerUploadDir . $filename;
-                if (move_uploaded_file($_FILES['logo']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['logo']['tmp_name'], $targetFile)) {
                     $logoPath = $targetFile;
                 }
             }
@@ -375,7 +375,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['photo']['name']);
                 $targetFile = $volunteerUploadDir . $filename;
-                if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                     $photoPath = $targetFile;
                 }
             }
@@ -416,7 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     } else {
                         $filename = time() . '_' . basename($_FILES['photo']['name']);
                         $targetFile = $volunteerUploadDir . $filename;
-                        if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                             $newPhotoPath = $targetFile;
                         } else {
                             $error = "Failed to upload the new photo.";
@@ -448,7 +448,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 if (in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
                     $filename = time() . '_' . basename($_FILES['photo']['name']);
                     $targetFile = $guestUploadDir . $filename;
-                    if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                    if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                         $photoPath = $targetFile;
                     }
                 }
@@ -488,7 +488,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     } else {
                         $filename = time() . '_' . basename($_FILES['photo']['name']);
                         $targetFile = $guestUploadDir . $filename;
-                        if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                             $newPhotoPath = $targetFile;
                         } else {
                             $error = "Failed to upload the new photo.";
@@ -519,7 +519,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['image']['name']);
                 $targetFile = $swagUploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $imagePath = $targetFile;
                 }
             }
@@ -538,7 +538,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['image']['name']);
                 $targetFile = $swagUploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $stmt = $db->prepare("UPDATE `swags` SET `name` = ?, `points` = ?, `description` = ?, `stock` = ?, `image` = ? WHERE `id` = ?");
                     $stmt->execute([$name, $points, $description, $stock, $targetFile, $swag_id]);
                 } else {
