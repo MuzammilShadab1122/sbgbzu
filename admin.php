@@ -924,7 +924,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 <div class="flex items-center gap-3">
                                     <input type="checkbox" name="selected_members[]" value="<?php echo $p['id']; ?>"
                                         class="member-checkbox rounded border-slate-300 dark:border-white/15 text-purple-600 focus:ring-purple-500 bg-transparent h-4 w-4 cursor-pointer">
-                                    <img src="<?php echo $p['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>"
+                                    <img src="<?php echo sbg_media_url($p['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>"
                                         class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10">
                                     <div>
                                         <div class="flex items-center gap-2 flex-wrap">
@@ -1156,7 +1156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01] p-4 text-left">
                                 <div class="flex items-start gap-3 min-w-0">
                                     <?php if (!empty($evPhotos)): ?>
-                                        <img src="<?php echo htmlspecialchars($evPhotos[0]); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($evPhotos[0]), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="h-14 w-14 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0">
                                     <?php else: ?>
                                         <div
@@ -1366,7 +1366,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                         if ($isSvg && file_exists($badge['image'])) {
                                             echo file_get_contents($badge['image']);
                                         } else {
-                                            echo '<img src="' . htmlspecialchars($badge['image']) . '" alt="" class="w-full h-full object-contain">';
+                                            echo '<img src="' . htmlspecialchars(sbg_media_url($badge['image']), ENT_QUOTES, 'UTF-8') . '" alt="" class="w-full h-full object-contain">';
                                         }
                                         ?>
                                     </div>
@@ -1375,7 +1375,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                             <?php echo htmlspecialchars($badge['name']); ?>
                                         </h4>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($badge['image']); ?>
+                                            <?php echo htmlspecialchars(sbg_media_url($badge['image']), ENT_QUOTES, 'UTF-8'); ?>
                                         </p>
                                     </div>
                                 </div>
@@ -1445,7 +1445,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 <div class="flex items-center gap-4">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/20 bg-white dark:bg-white rounded-2xl overflow-hidden p-2 shadow-sm">
-                                        <img src="<?php echo htmlspecialchars($partner['logo']); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($partner['logo']), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="max-w-full max-h-full object-contain">
                                     </div>
                                     <div>
@@ -1453,7 +1453,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                             <?php echo htmlspecialchars($partner['name']); ?>
                                         </h4>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($partner['logo']); ?>
+                                            <?php echo htmlspecialchars(sbg_media_url($partner['logo']), ENT_QUOTES, 'UTF-8'); ?>
                                         </p>
                                     </div>
                                 </div>
@@ -1549,7 +1549,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 <div class="flex items-center gap-4">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/20 bg-white dark:bg-white rounded-2xl overflow-hidden p-2 shadow-sm">
-                                        <img src="<?php echo htmlspecialchars($volunteer['photo']); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($volunteer['photo']), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="max-w-full max-h-full object-contain">
                                     </div>
                                     <div>
@@ -1562,7 +1562,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                                 <?php echo htmlspecialchars($volunteer['university']); ?></p>
                                         <?php endif; ?>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($volunteer['photo']); ?></p>
+                                            <?php echo htmlspecialchars(sbg_media_url($volunteer['photo']), ENT_QUOTES, 'UTF-8'); ?></p>
                                     </div>
                                 </div>
 
@@ -1654,7 +1654,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 <div class="flex items-center gap-4 min-w-0">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/20 bg-white rounded-2xl overflow-hidden shadow-sm">
-                                        <img src="<?php echo htmlspecialchars($guest['photo']); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($guest['photo']), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="h-full w-full object-cover">
                                     </div>
                                     <div class="min-w-0">
@@ -1670,7 +1670,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                             </p>
                                         <?php endif; ?>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($guest['photo']); ?>
+                                            <?php echo htmlspecialchars(sbg_media_url($guest['photo']), ENT_QUOTES, 'UTF-8'); ?>
                                         </p>
                                     </div>
                                 </div>
@@ -1771,7 +1771,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 <div class="flex items-center gap-4">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 rounded-xl overflow-hidden p-1.5">
-                                        <img src="<?php echo htmlspecialchars($swag['image'] ?? ''); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($swag['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="w-full h-full object-contain">
                                     </div>
                                     <div>
@@ -1892,7 +1892,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                             <!-- Member & Swag Info -->
                             <div class="flex flex-wrap items-center gap-4">
                                 <div class="flex items-center gap-3">
-                                    <img src="<?php echo (!empty($req['member_image']) ? htmlspecialchars($req['member_image']) : 'public/images/AWS-MembersPics/default.png'); ?>"
+                                    <img src="<?php echo (!empty($req['member_image']) ? htmlspecialchars(sbg_media_url($req['member_image']), ENT_QUOTES, 'UTF-8') : 'public/images/AWS-MembersPics/default.png'); ?>"
                                         class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10">
                                     <div>
                                         <div class="flex items-center gap-2">
@@ -1914,7 +1914,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 <div class="text-slate-400 hidden sm:block">➜</div>
 
                                 <div class="flex items-center gap-3">
-                                    <img src="<?php echo htmlspecialchars($req['swag_image'] ?? ''); ?>"
+                                    <img src="<?php echo htmlspecialchars(sbg_media_url($req['swag_image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                         class="h-10 w-10 rounded-xl object-contain bg-white/10 p-1">
                                     <div>
                                         <p class="text-sm font-bold text-slate-900 dark:text-white">
