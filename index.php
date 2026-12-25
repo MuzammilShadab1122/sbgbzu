@@ -430,7 +430,7 @@ $stat_rows = [
                            data-campus="<?php echo htmlspecialchars($star_member['campus']); ?>"
                            data-points="<?php echo htmlspecialchars($star_member['points']); ?>"
                            data-responsibilities="<?php echo htmlspecialchars($star_member['responsibilities']); ?>"
-                           data-img="<?php echo htmlspecialchars($star_member['image']); ?>"
+                           data-img="<?php echo htmlspecialchars(sbg_media_url($star_member['image']), ENT_QUOTES, 'UTF-8'); ?>"
                            data-rank="0">
                             
                             <img src="<?php echo sbg_media_url($star_member['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" alt="<?php echo $star_member['name']; ?>" class="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover border border-amber-500 shadow-md group-hover:scale-105 transition-transform duration-300">
@@ -480,7 +480,7 @@ $stat_rows = [
                                data-campus="<?php echo htmlspecialchars($g['campus']); ?>"
                                data-points="<?php echo htmlspecialchars($g['points']); ?>"
                                data-responsibilities="<?php echo htmlspecialchars($g['responsibilities']); ?>"
-                               data-img="<?php echo htmlspecialchars($g['image']); ?>"
+                               data-img="<?php echo htmlspecialchars(sbg_media_url($g['image']), ENT_QUOTES, 'UTF-8'); ?>"
                                data-rank="0">
                                 
                                 <span class="text-xs font-black text-purple-500 dark:text-purple-550/50 w-4"><?php echo $idx + 1; ?></span>
