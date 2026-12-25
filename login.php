@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/includes/storage.php';
 // login.php
 require_once 'includes/auth.php';
 
