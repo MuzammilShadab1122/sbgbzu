@@ -1,7 +1,7 @@
 <?php
 // admin.php
 require_once 'includes/auth.php';
-check_auth(true); // Forces admin auth before any HTML output to avoid "Headers already sent" runtime warning
+check_super_admin(); // Super Admin only
 
 require_once 'includes/header.php';
 
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                         mkdir('public/images/AWS-MembersPics/', 0755, true);
                     }
 
-                    if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                    if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                         $imagePath = $targetFile;
                     }
                 }
@@ -222,7 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_main_' . basename($_FILES['image']['name']);
                 $targetFile = $uploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $allPhotos[] = $targetFile;
                 }
             }
@@ -233,7 +233,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     if ($_FILES['gallery_images']['error'][$key] === UPLOAD_ERR_OK) {
                         $filename = time() . '_' . $key . '_' . basename($name);
                         $targetFile = $uploadDir . $filename;
-                        if (move_uploaded_file($_FILES['gallery_images']['tmp_name'][$key], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['gallery_images']['tmp_name'][$key], $targetFile)) {
                             $allPhotos[] = $targetFile;
                         }
                     }
@@ -272,7 +272,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     if ($_FILES['additional_gallery_images']['error'][$key] === UPLOAD_ERR_OK) {
                         $filename = time() . '_' . $key . '_' . basename($name);
                         $targetFile = $uploadDir . $filename;
-                        if (move_uploaded_file($_FILES['additional_gallery_images']['tmp_name'][$key], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['additional_gallery_images']['tmp_name'][$key], $targetFile)) {
                             $newPhotos[] = $targetFile;
                         }
                     }
@@ -327,7 +327,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['image']['name']);
                 $targetFile = $badgeUploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $imagePath = $targetFile;
                 }
             }
@@ -350,7 +350,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['logo']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['logo']['name']);
                 $targetFile = $partnerUploadDir . $filename;
-                if (move_uploaded_file($_FILES['logo']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['logo']['tmp_name'], $targetFile)) {
                     $logoPath = $targetFile;
                 }
             }
@@ -375,7 +375,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['photo']['name']);
                 $targetFile = $volunteerUploadDir . $filename;
-                if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                     $photoPath = $targetFile;
                 }
             }
@@ -416,7 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     } else {
                         $filename = time() . '_' . basename($_FILES['photo']['name']);
                         $targetFile = $volunteerUploadDir . $filename;
-                        if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                             $newPhotoPath = $targetFile;
                         } else {
                             $error = "Failed to upload the new photo.";
@@ -448,7 +448,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 if (in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
                     $filename = time() . '_' . basename($_FILES['photo']['name']);
                     $targetFile = $guestUploadDir . $filename;
-                    if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                    if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                         $photoPath = $targetFile;
                     }
                 }
@@ -488,7 +488,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     } else {
                         $filename = time() . '_' . basename($_FILES['photo']['name']);
                         $targetFile = $guestUploadDir . $filename;
-                        if (move_uploaded_file($_FILES['photo']['tmp_name'], $targetFile)) {
+                        if (sbg_store_uploaded_temp_file($_FILES['photo']['tmp_name'], $targetFile)) {
                             $newPhotoPath = $targetFile;
                         } else {
                             $error = "Failed to upload the new photo.";
@@ -519,7 +519,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['image']['name']);
                 $targetFile = $swagUploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $imagePath = $targetFile;
                 }
             }
@@ -538,7 +538,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                 $filename = time() . '_' . basename($_FILES['image']['name']);
                 $targetFile = $swagUploadDir . $filename;
-                if (move_uploaded_file($_FILES['image']['tmp_name'], $targetFile)) {
+                if (sbg_store_uploaded_temp_file($_FILES['image']['tmp_name'], $targetFile)) {
                     $stmt = $db->prepare("UPDATE `swags` SET `name` = ?, `points` = ?, `description` = ?, `stock` = ?, `image` = ? WHERE `id` = ?");
                     $stmt->execute([$name, $points, $description, $stock, $targetFile, $swag_id]);
                 } else {
@@ -641,24 +641,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     $error = "Failed to award swag: " . $e->getMessage();
                 }
             }
-        } elseif ($action === 'delete_event_signup') {
-            $signup_id = intval($_POST['signup_id'] ?? 0);
-            if ($signup_id > 0) {
-                $stmt = $db->prepare("DELETE FROM `event_signups` WHERE `id` = ?");
-                $stmt->execute([$signup_id]);
-                $success = "Event attendee registration removed successfully.";
-            }
-        } elseif ($action === 'delete_card_request') {
-            $req_id = intval($_POST['request_id'] ?? 0);
-            if ($req_id > 0) {
-                $req = $db->query("SELECT `image_path` FROM `attendee_card_requests` WHERE `id` = $req_id")->fetch();
-                if ($req && !empty($req['image_path']) && file_exists(__DIR__ . '/' . $req['image_path'])) {
-                    @unlink(__DIR__ . '/' . $req['image_path']);
-                }
-                $stmt = $db->prepare("DELETE FROM `attendee_card_requests` WHERE `id` = ?");
-                $stmt->execute([$req_id]);
-                $success = "Attendee card application removed successfully.";
-            }
         }
 
         // Refresh variables by reloading db data
@@ -669,20 +651,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 }
 
-// Fetch Community Day signups
-$all_event_signups = [];
-try {
-    $all_event_signups = $db->query("SELECT * FROM `event_signups` ORDER BY `id` DESC")->fetchAll();
-} catch (Exception $e) {
-}
-$total_community_signups = 582 + count($all_event_signups);
-
-// Fetch Attendee Card Requests
-$all_card_requests = [];
-try {
-    $all_card_requests = $db->query("SELECT * FROM `attendee_card_requests` ORDER BY `id` DESC")->fetchAll();
-} catch (Exception $e) {
-}
 ?>
 
 <div class="mx-auto max-w-[1440px] px-4 sm:px-6 pb-24 pt-8 lg:px-8">
@@ -704,10 +672,6 @@ try {
                 Add members, update points, release upcoming events, publish notices, and announce spotlights.</p>
         </div>
         <div class="flex items-center gap-3 self-start sm:self-center shrink-0">
-            <a href="quiz.php?view=admin"
-                class="rounded-full bg-purple-600 hover:bg-purple-500 px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-md shadow-purple-600/30 flex items-center gap-1.5">
-                ⚡ Quiz Generator & Settings
-            </a>
             <a href="logout.php"
                 class="rounded-full bg-red-500/10 border border-red-500/20 px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-all text-center">
                 Sign Out
@@ -770,7 +734,12 @@ try {
     </section>
 
     <!-- TAB SELECTORS -->
-    <div
+    <!-- Visible horizontal scrollbar for the admin navigation options -->
+    <div id="admin-tabs-scrollbar" class="mb-2 overflow-x-auto rounded-full bg-slate-200 dark:bg-white/10 h-3 cursor-pointer" role="scrollbar" aria-label="Scroll admin navigation options" aria-controls="admin-tab-nav" tabindex="0">
+        <div id="admin-tabs-scrollbar-inner" class="h-3 rounded-full bg-purple-500/70" style="width: 100%; min-width: 100%;"></div>
+    </div>
+
+    <div id="admin-tab-nav"
         class="flex gap-2 overflow-x-auto no-scrollbar border-b border-slate-200 dark:border-white/10 pb-2 mb-8 relative z-20">
         <button type="button" data-tab="members-tab" onclick="switchTab('members-tab')" id="members-tab-btn"
             class="tab-btn active-tab rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest cursor-pointer relative z-20 transition-all">
@@ -812,17 +781,17 @@ try {
             class="tab-btn rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white cursor-pointer relative z-20 transition-all">
             Notices & Blog
         </button>
-        <button type="button" data-tab="signups-tab" onclick="switchTab('signups-tab')" id="signups-tab-btn"
-            class="tab-btn rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white cursor-pointer relative z-20 transition-all flex items-center gap-1.5">
-            Event Signups (<?= $total_community_signups ?>)
-        </button>
         <a href="admin_attendees.php"
             class="rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20 hover:opacity-90 cursor-pointer relative z-20 transition-all flex items-center gap-1.5 shrink-0">
             ✓ Verified Attendees
         </a>
-        <a href="quiz.php?view=admin"
-            class="rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/20 hover:opacity-90 cursor-pointer relative z-20 transition-all flex items-center gap-1.5 shrink-0">
-            ⚡ Quiz Generator & Settings
+        <a href="admin_users.php"
+            class="rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest bg-gradient-to-r from-violet-600 to-purple-700 text-white shadow-md shadow-purple-600/20 hover:opacity-90 cursor-pointer relative z-20 transition-all flex items-center gap-1.5 shrink-0">
+            Manage Admins
+        </a>
+        <a href="admin_attendee_emails.php"
+            class="rounded-full px-5 py-2.5 text-[10px] font-black uppercase tracking-widest bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/20 hover:opacity-90 cursor-pointer relative z-20 transition-all flex items-center gap-1.5 shrink-0">
+            ✉ Attendee ID Emails
         </a>
     </div>
 
@@ -955,7 +924,7 @@ try {
                                 <div class="flex items-center gap-3">
                                     <input type="checkbox" name="selected_members[]" value="<?php echo $p['id']; ?>"
                                         class="member-checkbox rounded border-slate-300 dark:border-white/15 text-purple-600 focus:ring-purple-500 bg-transparent h-4 w-4 cursor-pointer">
-                                    <img src="<?php echo $p['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>"
+                                    <img src="<?php echo sbg_media_url($p['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>"
                                         class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10">
                                     <div>
                                         <div class="flex items-center gap-2 flex-wrap">
@@ -1187,7 +1156,7 @@ try {
                                 class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01] p-4 text-left">
                                 <div class="flex items-start gap-3 min-w-0">
                                     <?php if (!empty($evPhotos)): ?>
-                                        <img src="<?php echo htmlspecialchars($evPhotos[0]); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($evPhotos[0]), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="h-14 w-14 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0">
                                     <?php else: ?>
                                         <div
@@ -1397,7 +1366,7 @@ try {
                                         if ($isSvg && file_exists($badge['image'])) {
                                             echo file_get_contents($badge['image']);
                                         } else {
-                                            echo '<img src="' . htmlspecialchars($badge['image']) . '" alt="" class="w-full h-full object-contain">';
+                                            echo '<img src="' . htmlspecialchars(sbg_media_url($badge['image']), ENT_QUOTES, 'UTF-8') . '" alt="" class="w-full h-full object-contain">';
                                         }
                                         ?>
                                     </div>
@@ -1406,7 +1375,7 @@ try {
                                             <?php echo htmlspecialchars($badge['name']); ?>
                                         </h4>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($badge['image']); ?>
+                                            <?php echo htmlspecialchars(sbg_media_url($badge['image']), ENT_QUOTES, 'UTF-8'); ?>
                                         </p>
                                     </div>
                                 </div>
@@ -1476,7 +1445,7 @@ try {
                                 <div class="flex items-center gap-4">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/20 bg-white dark:bg-white rounded-2xl overflow-hidden p-2 shadow-sm">
-                                        <img src="<?php echo htmlspecialchars($partner['logo']); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($partner['logo']), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="max-w-full max-h-full object-contain">
                                     </div>
                                     <div>
@@ -1484,7 +1453,7 @@ try {
                                             <?php echo htmlspecialchars($partner['name']); ?>
                                         </h4>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($partner['logo']); ?>
+                                            <?php echo htmlspecialchars(sbg_media_url($partner['logo']), ENT_QUOTES, 'UTF-8'); ?>
                                         </p>
                                     </div>
                                 </div>
@@ -1580,7 +1549,7 @@ try {
                                 <div class="flex items-center gap-4">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/20 bg-white dark:bg-white rounded-2xl overflow-hidden p-2 shadow-sm">
-                                        <img src="<?php echo htmlspecialchars($volunteer['photo']); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($volunteer['photo']), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="max-w-full max-h-full object-contain">
                                     </div>
                                     <div>
@@ -1593,7 +1562,7 @@ try {
                                                 <?php echo htmlspecialchars($volunteer['university']); ?></p>
                                         <?php endif; ?>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($volunteer['photo']); ?></p>
+                                            <?php echo htmlspecialchars(sbg_media_url($volunteer['photo']), ENT_QUOTES, 'UTF-8'); ?></p>
                                     </div>
                                 </div>
 
@@ -1685,7 +1654,7 @@ try {
                                 <div class="flex items-center gap-4 min-w-0">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/20 bg-white rounded-2xl overflow-hidden shadow-sm">
-                                        <img src="<?php echo htmlspecialchars($guest['photo']); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($guest['photo']), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="h-full w-full object-cover">
                                     </div>
                                     <div class="min-w-0">
@@ -1701,7 +1670,7 @@ try {
                                             </p>
                                         <?php endif; ?>
                                         <p class="text-[9px] text-slate-500 font-mono truncate max-w-xs sm:max-w-md">
-                                            <?php echo htmlspecialchars($guest['photo']); ?>
+                                            <?php echo htmlspecialchars(sbg_media_url($guest['photo']), ENT_QUOTES, 'UTF-8'); ?>
                                         </p>
                                     </div>
                                 </div>
@@ -1802,7 +1771,7 @@ try {
                                 <div class="flex items-center gap-4">
                                     <div
                                         class="w-14 h-14 flex items-center justify-center shrink-0 border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 rounded-xl overflow-hidden p-1.5">
-                                        <img src="<?php echo htmlspecialchars($swag['image'] ?? ''); ?>" alt=""
+                                        <img src="<?php echo htmlspecialchars(sbg_media_url($swag['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt=""
                                             class="w-full h-full object-contain">
                                     </div>
                                     <div>
@@ -1826,7 +1795,7 @@ try {
                                         data-pts="<?php echo floatval($swag['points'] ?? 0); ?>"
                                         data-stock="<?php echo intval($swag['stock'] ?? 0); ?>"
                                         data-desc="<?php echo htmlspecialchars($swag['description'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-img="<?php echo htmlspecialchars($swag['image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-img="<?php echo htmlspecialchars(sbg_media_url($swag['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                         onclick="openEditSwagModal(this)"
                                         class="rounded-full bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 px-3.5 py-1.5 text-[9px] font-black uppercase tracking-widest text-slate-700 dark:text-zinc-350 cursor-pointer">
                                         Edit
@@ -1923,7 +1892,7 @@ try {
                             <!-- Member & Swag Info -->
                             <div class="flex flex-wrap items-center gap-4">
                                 <div class="flex items-center gap-3">
-                                    <img src="<?php echo (!empty($req['member_image']) ? htmlspecialchars($req['member_image']) : 'public/images/AWS-MembersPics/default.png'); ?>"
+                                    <img src="<?php echo (!empty($req['member_image']) ? htmlspecialchars(sbg_media_url($req['member_image']), ENT_QUOTES, 'UTF-8') : sbg_media_url('public/images/AWS-MembersPics/default.png')); ?>"
                                         class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10">
                                     <div>
                                         <div class="flex items-center gap-2">
@@ -1945,7 +1914,7 @@ try {
                                 <div class="text-slate-400 hidden sm:block">➜</div>
 
                                 <div class="flex items-center gap-3">
-                                    <img src="<?php echo htmlspecialchars($req['swag_image'] ?? ''); ?>"
+                                    <img src="<?php echo htmlspecialchars(sbg_media_url($req['swag_image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                         class="h-10 w-10 rounded-xl object-contain bg-white/10 p-1">
                                     <div>
                                         <p class="text-sm font-bold text-slate-900 dark:text-white">
@@ -2030,170 +1999,9 @@ try {
         </div>
     </div>
 
-    <!-- 9. COMMUNITY DAY SIGNUPS TAB -->
-    <div id="signups-tab" class="tab-content hidden space-y-8">
-        <div
-            class="rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] p-6 sm:p-8 shadow-md">
-
-            <div
-                class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/10 pb-6 mb-6">
-                <div>
-                    <span
-                        class="rounded-full bg-purple-500/10 border border-purple-500/20 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-purple-600 dark:text-purple-400">
-                        Event Attendee Database
-                    </span>
-                    <h3 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-space mt-1">
-                        AWS Student Community Day Multan 2026 Signups
-                    </h3>
-                    <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                        Live registrations entered through the Home Page registration form connected to SignUp database.
-                    </p>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <div class="text-right">
-                        <span class="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Total Live
-                            Count</span>
-                        <span
-                            class="text-2xl font-black text-purple-600 dark:text-purple-400 font-space"><?= $total_community_signups ?></span>
-                        <span class="text-[9px] text-slate-400 block font-bold">582 Base +
-                            <?= count($all_event_signups) ?> New</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Signups Table -->
-            <?php if (empty($all_event_signups)): ?>
-                <div
-                    class="p-8 text-center rounded-2xl bg-slate-50/50 dark:bg-white/[0.01] border border-dashed border-slate-200 dark:border-white/10">
-                    <p class="text-sm font-bold text-slate-700 dark:text-zinc-300">No new user registrations entered yet.
-                    </p>
-                    <p class="text-xs text-slate-400 mt-1">When users fill out the Home Page form, their Name, Email, and
-                        University appear here.</p>
-                </div>
-            <?php else: ?>
-                <div class="overflow-x-auto no-scrollbar">
-                    <table class="w-full text-left text-xs">
-                        <thead>
-                            <tr
-                                class="border-b border-slate-200 dark:border-white/10 text-[9px] font-black uppercase tracking-wider text-slate-400">
-                                <th class="py-3 px-3">#</th>
-                                <th class="py-3 px-3">Full Name</th>
-                                <th class="py-3 px-3">Email Address</th>
-                                <th class="py-3 px-3">University</th>
-                                <th class="py-3 px-3">Registered Date</th>
-                                <th class="py-3 px-3 text-right">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-white/5">
-                            <?php foreach ($all_event_signups as $idx => $signup): ?>
-                                <tr>
-                                    <td class="py-3 px-3 font-mono text-slate-400 text-[10px]">
-                                        <?= $idx + 1 ?>
-                                    </td>
-                                    <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">
-                                        <?= htmlspecialchars($signup['name']) ?>
-                                    </td>
-                                    <td class="py-3 px-3 text-purple-600 dark:text-purple-400 font-mono text-[11px]">
-                                        <?= htmlspecialchars($signup['email']) ?>
-                                    </td>
-                                    <td class="py-3 px-3 text-slate-600 dark:text-zinc-300">
-                                        <?= htmlspecialchars($signup['university']) ?>
-                                    </td>
-                                    <td class="py-3 px-3 text-slate-400 text-[10px]">
-                                        <?= date('M d, Y - h:i A', strtotime($signup['created_at'])) ?>
-                                    </td>
-                                    <td class="py-3 px-3 text-right">
-                                        <form method="POST" onsubmit="return confirm('Remove this attendee registration?');"
-                                            class="inline">
-                                            <input type="hidden" name="action" value="delete_event_signup">
-                                            <input type="hidden" name="signup_id" value="<?= (int) $signup['id'] ?>">
-                                            <button type="submit"
-                                                class="rounded-full bg-red-500/10 border border-red-500/20 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-red-500 hover:bg-red-500/20 transition-all cursor-pointer">
-                                                Delete
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-
-            <!-- Attendee Card Applications Section -->
-            <div class="mt-8 pt-8 border-t border-slate-200 dark:border-white/10">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h4 class="text-base font-black text-slate-900 dark:text-white font-space">Attendee Card Applications</h4>
-                        <p class="text-xs text-slate-500 dark:text-zinc-400">Applications submitted for custom AWS Student Community Day Virtual Pass cards.</p>
-                    </div>
-                    <div class="text-right">
-                        <span class="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Total Applications</span>
-                        <span class="text-xl font-black text-amber-500 dark:text-amber-400 font-space"><?= count($all_card_requests) ?></span>
-                    </div>
-                </div>
-
-                <?php if (empty($all_card_requests)): ?>
-                    <div class="p-8 text-center rounded-2xl bg-slate-50/50 dark:bg-white/[0.01] border border-dashed border-slate-200 dark:border-white/10">
-                        <p class="text-sm font-bold text-slate-700 dark:text-zinc-300">No attendee card applications received yet.</p>
-                        <p class="text-xs text-slate-400 mt-1">When users click "Get your Attendee Card" and apply, their photos and details will appear here.</p>
-                    </div>
-                <?php else: ?>
-                    <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="border-b border-slate-200 dark:border-white/10 bg-slate-50/75 dark:bg-white/[0.02] text-[10px] font-black uppercase tracking-wider text-slate-400">
-                                    <th class="py-3 px-3">#</th>
-                                    <th class="py-3 px-3">Photo</th>
-                                    <th class="py-3 px-3">Applicant Name</th>
-                                    <th class="py-3 px-3">Email Address</th>
-                                    <th class="py-3 px-3">Status</th>
-                                    <th class="py-3 px-3">Applied At</th>
-                                    <th class="py-3 px-3 text-right">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-white/5">
-                                <?php foreach ($all_card_requests as $idx => $req): ?>
-                                    <tr>
-                                        <td class="py-3 px-3 font-mono text-slate-400 text-[10px]"><?= $idx + 1 ?></td>
-                                        <td class="py-3 px-3">
-                                            <a href="<?= htmlspecialchars($req['image_path']) ?>" target="_blank" title="View Full Photo" class="inline-block h-10 w-10 rounded-xl overflow-hidden border border-purple-500/30 bg-purple-950/20 hover:scale-105 transition-all">
-                                                <img src="<?= htmlspecialchars($req['image_path']) ?>" alt="<?= htmlspecialchars($req['name']) ?>" class="h-full w-full object-cover">
-                                            </a>
-                                        </td>
-                                        <td class="py-3 px-3 font-bold text-slate-900 dark:text-white"><?= htmlspecialchars($req['name']) ?></td>
-                                        <td class="py-3 px-3 font-mono text-[11px] text-purple-600 dark:text-purple-400"><?= htmlspecialchars($req['email']) ?></td>
-                                        <td class="py-3 px-3">
-                                            <span class="inline-block rounded-full bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-500">
-                                                <?= htmlspecialchars($req['status'] ?? 'pending') ?>
-                                            </span>
-                                        </td>
-                                        <td class="py-3 px-3 text-slate-400 text-[10px]">
-                                            <?= date('M d, Y - h:i A', strtotime($req['created_at'])) ?>
-                                        </td>
-                                        <td class="py-3 px-3 text-right">
-                                            <form method="POST" onsubmit="return confirm('Remove this attendee card application and delete their uploaded photo?');" class="inline">
-                                                <input type="hidden" name="action" value="delete_card_request">
-                                                <input type="hidden" name="request_id" value="<?= (int) $req['id'] ?>">
-                                                <button type="submit" class="rounded-full bg-red-500/10 border border-red-500/20 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-red-500 hover:bg-red-500/20 transition-all cursor-pointer">
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
-
-        </div>
-    </div>
 </div>
 
-<!-- Hidden single-action forms to prevent nested forms -->
+- Hidden single-action forms to prevent nested forms -->
 <form id="individual-points-form" action="admin.php" method="POST" style="display:none;">
     <input type="hidden" name="action" value="update_points">
     <input type="hidden" name="member_id" id="individual-points-member-id">
@@ -2655,6 +2463,39 @@ try {
             switchTab('members-tab');
         }
     });
+
+    // Keep the visible top scrollbar synchronized with the admin tab navigation.
+    function initAdminTabsScrollbar() {
+        const nav = document.getElementById('admin-tab-nav');
+        const rail = document.getElementById('admin-tabs-scrollbar');
+        const inner = document.getElementById('admin-tabs-scrollbar-inner');
+        if (!nav || !rail || !inner) return;
+
+        const syncWidth = () => {
+            inner.style.width = nav.scrollWidth + 'px';
+            rail.style.display = nav.scrollWidth > nav.clientWidth ? 'block' : 'none';
+            rail.scrollLeft = nav.scrollLeft;
+        };
+        let syncing = false;
+        rail.addEventListener('scroll', () => {
+            if (syncing) return;
+            syncing = true;
+            nav.scrollLeft = rail.scrollLeft;
+            syncing = false;
+        });
+        nav.addEventListener('scroll', () => {
+            if (syncing) return;
+            syncing = true;
+            rail.scrollLeft = nav.scrollLeft;
+            syncing = false;
+        });
+        rail.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') rail.scrollLeft += 120;
+            if (event.key === 'ArrowLeft') rail.scrollLeft -= 120;
+        });
+        syncWidth();
+        window.addEventListener('resize', syncWidth);
+    }
 
     // Client filtering of members names
     const memberFilterInput = document.getElementById('member-filter');

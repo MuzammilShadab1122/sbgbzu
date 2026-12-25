@@ -61,7 +61,7 @@ try {
 }
 
 $currentUserRole = $_SESSION['role'] ?? 'guest';
-$isAdmin = is_admin();
+$isAdmin = is_super_admin();
 $isMember = is_member();
 $loggedMember = get_logged_member();
 

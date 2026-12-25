@@ -360,7 +360,7 @@ if ($current_page === 'index') {
             <!-- Brand Logo & Name -->
             <a href="index.php" class="flex items-center gap-3.5 group">
                 <div class="relative overflow-hidden rounded-full h-14 w-14 sm:h-[58px] sm:w-[58px] ring-2 ring-purple-500/30 shadow-md shrink-0 bg-white dark:bg-black/40">
-                    <img src="public/images/sbg-logo.png" alt="AWS SBG BZU logo" class="h-full w-full object-cover">
+                    <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/sbg-logo.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS SBG BZU logo" class="h-full w-full object-cover">
                 </div>
                 <div class="leading-tight">
                     <span class="block text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-purple-600 dark:text-purple-400">
@@ -395,10 +395,10 @@ if ($current_page === 'index') {
                     </a>
                 <?php endforeach; ?>
                 
-                <?php if (is_admin()): ?>
-                    <a href="admin.php" class="rounded-full px-5 py-2 text-[10px] font-black uppercase tracking-[0.16em] transition-all duration-200 <?php echo ($current_page === 'admin') ? 'bg-amber-500 text-black font-extrabold shadow-md shadow-amber-500/20' : 'text-slate-600 dark:text-zinc-400 hover:text-white'; ?>">
-                        Admin
-                    </a>
+                <?php if (is_super_admin()): ?>
+                    <a href="admin.php" class="rounded-full px-5 py-2 text-[10px] font-black uppercase tracking-[0.16em] transition-all duration-200 <?php echo ($current_page === 'admin') ? 'bg-amber-500 text-black font-extrabold shadow-md shadow-amber-500/20' : 'text-slate-600 dark:text-zinc-400 hover:text-white'; ?>">Super Admin</a>
+                <?php elseif (($_SESSION['role'] ?? '') === 'admin'): ?>
+                    <a href="admin_attendees.php" class="rounded-full px-5 py-2 text-[10px] font-black uppercase tracking-[0.16em] transition-all duration-200 text-slate-600 dark:text-zinc-400 hover:text-white">Attendees</a>
                 <?php endif; ?>
             </nav>
 
@@ -409,13 +409,13 @@ if ($current_page === 'index') {
                     <span class="theme-text">Light</span>
                 </button>
 
-                <?php if (is_admin() || is_member() || (isset($_SESSION['role']) && in_array($_SESSION['role'], ['admin', 'member']))): ?>
+                <?php if (is_admin() || is_member()): ?>
                     <div class="flex items-center gap-2">
                         <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 text-[9px] font-bold text-purple-600 dark:text-purple-300">
                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <?php echo htmlspecialchars($_SESSION['user_name'] ?? ($_SESSION['role'] === 'admin' ? 'Chapter Lead' : ($_SESSION['member_name'] ?? 'Builder'))); ?>
+                            <?php echo htmlspecialchars($_SESSION['user_name'] ?? (is_super_admin() ? 'Super Admin' : ($_SESSION['member_name'] ?? 'Builder'))); ?>
                         </span>
-                        <a href="account.php" class="rounded-full bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-300 transition-all shadow-sm">Account</a>
+                        <?php if (is_member()): ?><a href="account.php" class="rounded-full bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-300 transition-all shadow-sm">Account</a><?php endif; ?>
                         <a href="logout.php" class="rounded-full bg-red-500/15 border border-red-500/30 hover:bg-red-500/25 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400 transition-all shadow-sm">
                             Logout
                         </a>

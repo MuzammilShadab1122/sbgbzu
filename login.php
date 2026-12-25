@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/includes/storage.php';
 // login.php
 require_once 'includes/auth.php';
 
@@ -10,8 +11,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = trim($_POST['password'] ?? '');
         
         $loginResult = login_user($username, $password);
-        if ($loginResult === 'admin') {
+        if ($loginResult === 'super_admin') {
             header('Location: admin.php');
+            exit;
+        } elseif ($loginResult === 'admin') {
+            header('Location: admin_attendees.php');
+            exit;
+        } elseif ($loginResult === 'events_admin') {
+            header('Location: events_admin.php');
+            exit;
+        } elseif ($loginResult === 'blog_admin') {
+            header('Location: blog_admin.php');
             exit;
         } elseif ($loginResult === 'member') {
             header('Location: store.php');
@@ -85,7 +95,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'guest') {
     <div class="relative z-10 w-full max-w-xl text-center">
         <!-- Brand Logo -->
         <div class="mb-6 flex justify-center">
-            <img src="public/images/sbg-logo.png" alt="AWS SBG BZU logo" class="h-24 w-24 rounded-full border border-white/10 shadow-2xl object-cover">
+            <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/sbg-logo.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS SBG BZU logo" class="h-24 w-24 rounded-full border border-white/10 shadow-2xl object-cover">
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-none mb-3 text-white font-outfit">

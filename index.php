@@ -35,9 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $stmt = $db->prepare("INSERT INTO `event_signups` (`name`, `email`, `university`, `event_name`, `ip_address`) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute([$name, $email, $university, $eventName, $ip]);
 
-            // Query total registrations (base 582 + count)
+            // Query total registrations (base 600 + new website signups)
             $dbSignups = (int)$db->query("SELECT COUNT(*) FROM `event_signups` WHERE `event_name` = 'AWS Student Community Day Multan 2026'")->fetchColumn();
-            $totalCount = 582 + $dbSignups;
+            $totalCount = 600 + $dbSignups;
 
             $_SESSION['community_day_registered'] = true;
             $_SESSION['community_day_name'] = $name;
@@ -64,223 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// Handle verified attendee card generation.
-$card_app_error = '';
-$card_app_success = '';
-if (empty($_SESSION['attendee_form_csrf'])) {
-    $_SESSION['attendee_form_csrf'] = bin2hex(random_bytes(32));
-}
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'apply_attendee_card') {
-    $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || isset($_POST['is_ajax']);
-    $respond = static function (array $payload) use ($isAjax): void {
-        if ($isAjax) { header('Content-Type: application/json; charset=utf-8'); echo json_encode($payload); exit; }
-    };
-    $name = trim((string) ($_POST['name'] ?? ''));
-    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
-    $csrf = (string) ($_POST['csrf_token'] ?? '');
-
-    if (!hash_equals($_SESSION['attendee_form_csrf'], $csrf)) {
-        $msg = 'Your form session expired. Refresh the page and try again.';
-        $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-    } elseif ($name === '' || strlen($name) > 210 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
-        $msg = 'Please enter a valid name and email address.';
-        $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-    } elseif (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
-        $msg = 'Please upload a JPG, PNG or WEBP photo (maximum 5MB).';
-        $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-    } else {
-        $file = $_FILES['image'];
-        $tmp = $file['tmp_name'];
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($tmp);
-        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-        $imageInfo = @getimagesize($tmp);
-        if ($file['size'] > 5 * 1024 * 1024 || !in_array($mime, $allowedMimes, true) || !$imageInfo || !in_array($imageInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            $msg = 'The uploaded file is not a supported image or exceeds 5MB.';
-            $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-        } elseif (!extension_loaded('gd') || !function_exists('imagecreatefromstring')) {
-            $msg = 'Card generation is temporarily unavailable. Please contact the event team.';
-            $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-        } else {
-            try {
-                // Lock the verified email row so concurrent requests cannot claim different names.
-                $db->beginTransaction();
-                $check = $db->prepare("SELECT id, attendee_name FROM attendee_eligibility WHERE email = ? AND status = 'verified' LIMIT 1 FOR UPDATE");
-                $check->execute([$email]);
-                $eligibility = $check->fetch(PDO::FETCH_ASSOC);
-                if (!$eligibility) {
-                    $db->rollBack();
-                    $msg = 'We could not verify a paid registration for this email. Please contact the event administration team.';
-                    $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-                } else {
-                    $normalizeName = static function (string $value): string {
-                        $value = preg_replace('/\\s+/u', ' ', trim($value));
-                        return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
-                    };
-                    $savedName = trim((string) ($eligibility['attendee_name'] ?? ''));
-                    if ($savedName !== '' && $normalizeName($savedName) !== $normalizeName($name)) {
-                        $db->rollBack();
-                        $msg = 'You are trying to cheat! This verified email is already locked to a different attendee name. Please use your own verified registration email and details.';
-                        $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-                    }
-                    if ($savedName === '') {
-                        $lockName = $db->prepare("UPDATE attendee_eligibility SET attendee_name = ? WHERE id = ? AND (attendee_name IS NULL OR attendee_name = '')");
-                        $lockName->execute([$name, $eligibility['id']]);
-                    }
-                    $photo = @imagecreatefromstring(file_get_contents($tmp));
-                    $templatePath = __DIR__ . '/public/images/attendee_cards/card_template.jpg';
-                    if (!$photo || !is_file($templatePath)) throw new RuntimeException('The attendee card template is not installed on the server.');
-                    $card = @imagecreatefromjpeg($templatePath);
-                    if (!$card) throw new RuntimeException('Card template is invalid.');
-
-
-                    // Fit the uploaded portrait inside the upper photo window.
-                    // Extend the photo to meet the lower name/QR panel with no visible gap.
-                    // Coordinates are for the current 1080x1170 card template.
-                    // Place the attendee photo only inside the purple front-card photo window.
-                    $photoX = 382; $photoY = 325; $photoW = 379; $photoH = 342;
-                    $srcW = imagesx($photo); $srcH = imagesy($photo);
-                    $scale = max($photoW / $srcW, $photoH / $srcH);
-                    $cropW = (int) round($photoW / $scale); $cropH = (int) round($photoH / $scale);
-                    $srcX = (int) max(0, ($srcW - $cropW) / 2); $srcY = (int) max(0, ($srcH - $cropH) / 2);
-                    $photoLayer = imagecreatetruecolor($photoW, $photoH);
-                    imagecopyresampled($photoLayer, $photo, 0, 0, $srcX, $srcY, $photoW, $photoH, $cropW, $cropH);
-                    // Make the photo layer transparent outside rounded top corners.
-                    // This reveals the original card template beneath the photo (not white patches).
-                    $cornerRadius = 34;
-                    $transparent = imagecolorallocatealpha($photoLayer, 0, 0, 0, 127);
-                    imagealphablending($photoLayer, false);
-                    imagesavealpha($photoLayer, true);
-
-                    for ($y = 0; $y < $cornerRadius; $y++) {
-                        for ($x = 0; $x < $cornerRadius; $x++) {
-                            $dy = $cornerRadius - $y;
-
-                            $leftDx = $cornerRadius - $x;
-                            $leftDistance = sqrt(($leftDx * $leftDx) + ($dy * $dy));
-                            if ($leftDistance > $cornerRadius - 1) {
-                                $alpha = (int) min(127, max(0, round(127 * ($leftDistance - ($cornerRadius - 1)))));
-                                $pixel = imagecolorallocatealpha($photoLayer, 0, 0, 0, $alpha);
-                                imagesetpixel($photoLayer, $x, $y, $pixel);
-                            }
-
-                            $rightX = $photoW - $cornerRadius + $x;
-                            $rightDistance = sqrt(($x * $x) + ($dy * $dy));
-                            if ($rightDistance > $cornerRadius - 1) {
-                                $alpha = (int) min(127, max(0, round(127 * ($rightDistance - ($cornerRadius - 1)))));
-                                $pixel = imagecolorallocatealpha($photoLayer, 0, 0, 0, $alpha);
-                                imagesetpixel($photoLayer, $rightX, $y, $pixel);
-                            }
-                        }
-                    }
-
-                    imagealphablending($photoLayer, true);
-                    imagealphablending($card, true);
-                    imagecopy($card, $photoLayer, $photoX, $photoY, 0, 0, $photoW, $photoH);
-
-                    // Replace the website URL with the attendee name in the left panel beside the QR code.
-                    // Keep the QR code and its vertical divider clear.
-                    $namePanelWhite = imagecolorallocate($card, 255, 255, 255);
-                    imagefilledrectangle($card, 382, 668, 635, 795, $namePanelWhite);
-
-                    $ink = imagecolorallocate($card, 55, 0, 125);
-                    $font = null;
-                    foreach (['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf'] as $candidate) {
-                        if (is_file($candidate)) { $font = $candidate; break; }
-                    }
-                    $cleanName = preg_replace('/\\s+/u', ' ', $name);
-
-                    if ($font && function_exists('imagettftext')) {
-                        $fontSize = 28;
-                        $maxTextWidth = 228;
-                        $box = imagettfbbox($fontSize, 0, $font, $cleanName);
-                        while ($fontSize > 14 && ($box[2] - $box[0]) > $maxTextWidth) {
-                            $fontSize--;
-                            $box = imagettfbbox($fontSize, 0, $font, $cleanName);
-                        }
-                        if (($box[2] - $box[0]) <= $maxTextWidth) {
-                            $textX = (int) round(508 - (($box[2] + $box[0]) / 2));
-                            imagettftext($card, $fontSize, 0, $textX, 758, $ink, $font, $cleanName);
-                        } else {
-                            $words = preg_split('/\\s+/u', $cleanName);
-                            $lines = []; $line = '';
-                            foreach ($words as $word) {
-                                $candidate = $line === '' ? $word : $line . ' ' . $word;
-                                $candidateBox = imagettfbbox(18, 0, $font, $candidate);
-                                if ($line !== '' && ($candidateBox[2] - $candidateBox[0]) > $maxTextWidth) {
-                                    $lines[] = $line;
-                                    $line = $word;
-                                } else {
-                                    $line = $candidate;
-                                }
-                            }
-                            if ($line !== '') $lines[] = $line;
-                            foreach (array_slice($lines, 0, 3) as $i => $lineText) {
-                                $lineBox = imagettfbbox(18, 0, $font, $lineText);
-                                $textX = (int) round(508 - (($lineBox[2] + $lineBox[0]) / 2));
-                                imagettftext($card, 18, 0, $textX, 724 + ($i * 25), $ink, $font, $lineText);
-                            }
-                        }
-                    } else {
-                        imagestring($card, 4, 420, 758, substr($cleanName, 0, 30), $ink);
-                    }
-
-                    // Add a fresh QR code whose payload is always the SBGZU homepage.
-                    $qrPath = __DIR__ . '/public/images/attendee_cards/homepage_qr.png';
-                    if (!is_file($qrPath)) throw new RuntimeException('The homepage QR code asset is missing.');
-                    $qrImage = @imagecreatefrompng($qrPath);
-                    if (!$qrImage) throw new RuntimeException('The homepage QR code image is invalid.');
-                    // The template already contains a printed sample QR. Clear that entire QR area first,
-                    // otherwise its lower portion remains visible beneath the generated attendee QR.
-                    $qrWhite = imagecolorallocate($card, 255, 255, 255);
-                    // Erase only the original QR artwork; stop above the printed caption.
-                    // Clear the full printed sample QR, including its lower modules, while stopping above the caption.
-                    imagefilledrectangle($card, 662, 680, 746, 752, $qrWhite);
-
-                    // Draw exactly one crisp QR inside the template's QR square.
-                    // Keep the original "Get Yours!" caption below it untouched.
-                    // Keep a clear gap above the original caption so 'Get Yours!' remains fully visible.
-                    // Keep the replacement QR fully above the caption baseline.
-                    imagecopyresized($card, $qrImage, 675, 680, 0, 0, 56, 56, imagesx($qrImage), imagesy($qrImage));
-                    imagedestroy($qrImage);
-
-                    $privateDir = dirname(__DIR__) . '/sbg-private/attendee_cards';
-                    if (!is_dir($privateDir) && !mkdir($privateDir, 0750, true) && !is_dir($privateDir)) throw new RuntimeException('Could not create private card storage.');
-                    $token = bin2hex(random_bytes(32));
-                    $filename = $token . '.png';
-                    $outputPath = $privateDir . '/' . $filename;
-                    // Lossless PNG avoids JPEG artifacts around text, photo edges, and QR modules.
-                    // Compression level 1 is lossless and keeps generation fast.
-                    if (!imagepng($card, $outputPath, 1, PNG_ALL_FILTERS)) throw new RuntimeException('Could not save generated attendee card.');
-                    chmod($outputPath, 0640);
-                    $_SESSION['attendee_card_token'] = $token;
-                    $_SESSION['attendee_card_file'] = $filename;
-                    imagedestroy($photo); imagedestroy($photoLayer); imagedestroy($card);
-                    $db->commit();
-                    $respond([
-                        'success' => true,
-                        'message' => 'Your payment is verified. Your attendee card is ready!',
-                        'preview_url' => 'attendee_card_file.php?token=' . rawurlencode($token),
-                        'download_url' => 'attendee_card_file.php?token=' . rawurlencode($token) . '&download=1'
-                    ]);
-                    $card_app_success = 'Your attendee card is ready.';
-                }
-            } catch (Throwable $e) {
-                if ($db->inTransaction()) $db->rollBack();
-                error_log('Attendee card generation failed: ' . $e->getMessage());
-                $msg = 'We could not generate your card right now. Please try again later.';
-                $respond(['success' => false, 'error' => $msg]); $card_app_error = $msg;
-            }
-        }
-    }
-}
-
-// Fetch current count for Community Day (Base: 582)
+// Fetch current count for Community Day (Base: 600)
 $dbSignups = 0;
 try {
     $dbSignups = (int)$db->query("SELECT COUNT(*) FROM `event_signups` WHERE `event_name` = 'AWS Student Community Day Multan 2026'")->fetchColumn();
 } catch (Exception $e) {}
-$communityDayCount = 582 + $dbSignups;
+$communityDayCount = 600 + $dbSignups;
 $isRegistered = !empty($_SESSION['community_day_registered']);
 
 require_once 'includes/header.php';
@@ -471,301 +260,33 @@ $stat_rows = [
 </div>
 <?php endif; ?>
 
-<!-- ========================================================================= -->
-<!-- FULL-SCREEN EVENT POST: AWS STUDENT COMMUNITY DAY MULTAN 2026              -->
-<!-- ========================================================================= -->
-<section id="community-day-post" class="relative w-full min-h-[calc(100vh-80px)] lg:min-h-screen flex items-center justify-center py-10 lg:py-16 px-4 sm:px-6 lg:px-10 overflow-hidden bg-gradient-to-br from-[#12072b] via-[#1b0a3b] to-[#0c041c] text-white border-b border-purple-500/20">
-
-    <!-- Ambient glowing backdrop lighting -->
-    <div class="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-purple-600/30 blur-[120px]"></div>
-    <div class="pointer-events-none absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-amber-500/25 blur-[120px]"></div>
+<!-- COMMUNITY DAY ATTENDANCE HIGHLIGHTS -->
+<section id="community-day-attendance" class="relative overflow-hidden bg-[#0c041c] px-4 py-12 sm:px-6 lg:px-10 border-b border-purple-500/20">
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(168,85,247,0.12),transparent_70%)]"></div>
-
-    <div class="mx-auto max-w-[1440px] w-full relative z-10">
-        <div class="grid gap-10 lg:grid-cols-12 items-center">
-            
-            <!-- Left Column: Poster, Story, Perks & Details (7 cols) -->
-            <div class="lg:col-span-7 space-y-6">
-                
-                <!-- Ribbon & Eyebrow Badge -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center gap-2 rounded-full bg-amber-500/15 border border-amber-500/30 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest text-amber-300 shadow-sm">
-                        <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
-                        Biggest Community Event in Multan!
-                    </span>
-                    <span class="rounded-full bg-purple-500/20 border border-purple-500/30 px-3 py-1 text-[10px] font-bold text-purple-200">
-                        15 DEC 2026 • BZU Multan
-                    </span>
+    <div class="relative z-10 mx-auto max-w-5xl">
+        <div class="mx-auto mb-7 max-w-2xl text-center">
+            <p class="text-xs font-black uppercase tracking-[0.24em] text-amber-400">AWS Student Community Day Multan 2026</p>
+            <h2 class="mt-2 text-2xl font-black text-white font-space sm:text-3xl">A Community That Showed Up!</h2>
+            <p class="mt-2 text-sm text-slate-300">A snapshot of the event's reach and on-ground participation.</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-3xl border border-purple-400/25 bg-white/[0.04] p-7 text-center shadow-xl shadow-purple-950/20 backdrop-blur">
+                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-300">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m16-13a4 4 0 010 8m4 5v-2a4 4 0 00-3-3.87M9 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
                 </div>
-
-                <!-- Main Post Title -->
-                <div>
-                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15] font-space text-white">
-                        Multan, Are You Ready? <br>
-                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-pink-400 to-purple-300">
-                            The Biggest Cloud Event Is Coming!
-                        </span>
-                    </h1>
-                    <p class="mt-3 text-sm sm:text-base font-bold text-purple-200 leading-relaxed">
-                        The wait is finally over!
-                    </p>
-                    <p class="mt-1 text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
-                        AWS Student Builder Group BZU is proudly bringing <strong class="text-white font-bold">AWS Student Community Day Multan 2026</strong> to Bahauddin Zakariya University! This is not just an event, it's a full day of learning, networking, innovation, and fun with the AWS Community.
-                    </p>
-                </div>
-
-                <!-- Poster Preview + Highlights Grid -->
-                <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start p-4 sm:p-5 rounded-3xl bg-white/[0.03] border border-white/10 backdrop-blur-md">
-                    
-                    <!-- Poster Thumbnail -->
-                    <div class="relative group rounded-2xl overflow-hidden border border-purple-500/30 bg-purple-950/40 shadow-xl w-44 sm:w-48 shrink-0 cursor-pointer" onclick="openCommunityPosterModal()">
-                        <img src="public/images/community_day_2026.jpg" alt="AWS Student Community Day Multan 2026 Poster" class="w-full h-auto object-cover group-hover:scale-105 transition-all duration-300">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center p-2.5">
-                            <span class="text-[9px] font-black uppercase text-amber-300 bg-black/60 px-2 py-1 rounded-full border border-amber-400/30">
-                                Click to Enlarge
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- What is waiting for you (List) -->
-                    <div class="flex-1 space-y-2.5 min-w-0">
-                        <p class="text-[11px] font-black uppercase tracking-widest text-amber-400 font-space">
-                            Here is what is waiting for you:
-                        </p>
-                        <div class="grid grid-cols-1 gap-2">
-                            <div class="flex items-center gap-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 px-3.5 py-2 text-xs font-semibold text-slate-200">
-                                <span class="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                                <span>Exclusive AWS Swag Pack</span>
-                            </div>
-                            <div class="flex items-center gap-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 px-3.5 py-2 text-xs font-semibold text-slate-200">
-                                <span class="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                                <span>Inspiring Tech Talks by Industry Experts</span>
-                            </div>
-                            <div class="flex items-center gap-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 px-3.5 py-2 text-xs font-semibold text-slate-200">
-                                <span class="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                                <span>Networking Opportunities with Developers & Students</span>
-                            </div>
-                            <div class="flex items-center gap-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 px-3.5 py-2 text-xs font-semibold text-slate-200">
-                                <span class="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                                <span>Fun Activities & Contests</span>
-                            </div>
-                            <div class="flex items-center gap-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 px-3.5 py-2 text-xs font-semibold text-slate-200">
-                                <span class="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                                <span>Tea & Refreshments</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <p class="text-xs sm:text-sm text-purple-200 font-medium italic">
-                    Whether you are a beginner in Cloud Computing or already building on AWS, this event is for YOU!
-                </p>
-
-                <!-- Event Details: Date & Venue -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 flex items-center gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 text-xs font-black uppercase border border-amber-500/30">
-                            DATE
-                        </div>
-                        <div>
-                            <span class="block text-[9px] font-black uppercase tracking-wider text-slate-400">Date</span>
-                            <span class="text-xs sm:text-sm font-black text-white font-space">15 December 2026</span>
-                        </div>
-                    </div>
-
-                    <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 flex items-center gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/20 text-purple-400 text-xs font-black uppercase border border-purple-500/30">
-                            VENUE
-                        </div>
-                        <div>
-                            <span class="block text-[9px] font-black uppercase tracking-wider text-slate-400">Venue</span>
-                            <span class="text-xs sm:text-sm font-black text-white font-space">Bahauddin Zakariya University (BZU), Multan</span>
-                        </div>
-                    </div>
-                </div>
-
+                <p class="font-space text-4xl font-black text-white sm:text-5xl">659</p>
+                <p class="mt-2 text-xs font-black uppercase tracking-[0.18em] text-purple-200">Total Registrations</p>
             </div>
-
-            <!-- Right Column: Compulsory Registration Form & Join Us Action (5 cols) -->
-            <div class="lg:col-span-5">
-                <div id="signup-card" class="rounded-3xl border-2 border-purple-500/30 bg-slate-900/95 dark:bg-[#0e0821]/95 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl relative transition-all duration-300">
-                    
-                    <!-- Seat Availability Progress Bar (Matches Image 1) -->
-                    <div class="pb-5 border-b border-white/10 mb-5">
-                        <div class="flex items-center justify-between text-[11px] sm:text-xs font-black uppercase tracking-wider mb-2.5">
-                            <span class="text-slate-400 tracking-[0.16em]">Seat Availability</span>
-                            <span class="text-amber-400 font-space tracking-wide">Filling Fast (<span id="live-reg-count"><?= $communityDayCount ?></span>+ Registered)</span>
-                        </div>
-                        <div class="w-full h-2 sm:h-2.5 rounded-full bg-slate-800/90 dark:bg-white/10 overflow-hidden p-0.5 shadow-inner">
-                            <div id="seat-progress-bar" class="h-full rounded-full bg-gradient-to-r from-purple-600 via-pink-500 to-amber-500 transition-all duration-700" style="width: <?= min(96, max(20, round(($communityDayCount / 650) * 100))) ?>%;"></div>
-                        </div>
-                    </div>
-
-                    <!-- Form Header -->
-                    <div class="mb-4">
-                        <h3 class="text-xl font-black text-white font-space">Register for Community Day</h3>
-                        <p class="text-xs text-slate-300 mt-1">
-                            Enter your Name, Email, and University to connect to the SignUp database and unlock the Meetup RSVP button.
-                        </p>
-                    </div>
-
-                    <!-- Feedback Alert Container -->
-                    <div id="signup-alert-box" class="hidden rounded-2xl p-3.5 mb-4 text-xs font-bold"></div>
-
-                    <!-- Registration Form -->
-                    <form id="community-day-form" method="POST" onsubmit="handleCommunityDaySignup(event)" class="space-y-4">
-                        <input type="hidden" name="action" value="event_signup">
-                        <input type="hidden" name="is_ajax" value="1">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['attendee_form_csrf'], ENT_QUOTES, 'UTF-8') ?>">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['attendee_form_csrf'], ENT_QUOTES, 'UTF-8') ?>">
-                        <input type="hidden" name="event_name" value="AWS Student Community Day Multan 2026">
-
-                        <div>
-                            <label class="block text-[10px] font-black uppercase tracking-wider text-slate-300 mb-1.5">
-                                Full Name
-                            </label>
-                            <input type="text" name="name" id="reg-name" required placeholder="Enter your full name" class="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 transition-all">
-                        </div>
-
-                        <div>
-                            <label class="block text-[10px] font-black uppercase tracking-wider text-slate-300 mb-1.5">
-                                Email Address
-                            </label>
-                            <input type="email" name="email" id="reg-email" required placeholder="Enter your email address" class="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 transition-all">
-                        </div>
-
-                        <div>
-                            <label class="block text-[10px] font-black uppercase tracking-wider text-slate-300 mb-1.5">
-                                University Name
-                            </label>
-                            <input type="text" name="university" id="reg-university" required placeholder="Enter your university name" class="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 transition-all">
-                        </div>
-
-                        <button type="submit" id="reg-submit-btn" class="w-full rounded-2xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 py-3.5 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-purple-600/30 transition-all cursor-pointer flex items-center justify-center gap-2">
-                            <span>Submit Registration</span>
-                        </button>
-                    </form>
-
-                    <!-- Join Us Action Scenario -->
-                    <div class="mt-6 pt-5 border-t border-white/10 space-y-3">
-                        <!-- Locked Join Us Button (Default before submission) -->
-                        <button type="button" id="join-us-locked-btn" onclick="triggerLockedJoinPrompt()" class="w-full py-4 rounded-2xl bg-slate-800 border border-white/10 text-slate-400 font-black text-xs uppercase tracking-widest cursor-not-allowed flex items-center justify-center gap-2 transition-all hover:bg-slate-750">
-                            <span>Join Us</span>
-                        </button>
-
-                        <!-- Unlocked Join Us Button (Active after submission) -->
-                        <a id="join-us-unlocked-btn" href="https://meetu.ps/e/QljqK/1fyQWj/i" target="_blank" rel="noopener noreferrer" class="hidden w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:scale-[1.02] text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-orange-500/40 flex items-center justify-center gap-2 transition-all text-center">
-                            <span>Join Us on Meetup &rarr;</span>
-                        </a>
-
-                        <!-- Beside / Underneath Meetup Link -->
-                        <div class="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 flex flex-col sm:flex-row items-center justify-between gap-1 text-center sm:text-left">
-                            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Meetup Link:</span>
-                            <a href="https://meetu.ps/e/QljqK/1fyQWj/i" id="meetup-url-display" class="text-[11px] font-mono text-purple-300 hover:text-amber-300 underline break-all transition-colors" onclick="return handleRawLinkClick(event)">https://meetu.ps/e/QljqK/1fyQWj/i</a>
-                        </div>
-
-                        <!-- Get your Attendee Card Action -->
-                        <div class="pt-2 border-t border-white/10">
-                            <button type="button" onclick="openAttendeeCardModal()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-purple-600/30 transition-all cursor-pointer flex items-center justify-center gap-2 border border-purple-400/30 hover:scale-[1.01]">
-                                <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.169.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.337 0z"/></svg>
-                                <span>Get your Attendee Card</span>
-                            </button>
-                        </div>
-                    </div>
-
+            <div class="rounded-3xl border border-amber-400/25 bg-white/[0.04] p-7 text-center shadow-xl shadow-amber-950/20 backdrop-blur">
+                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5 2a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>
                 </div>
+                <p class="font-space text-4xl font-black text-white sm:text-5xl">557</p>
+                <p class="mt-2 text-xs font-black uppercase tracking-[0.18em] text-amber-200">Attendees Checked In</p>
             </div>
-
         </div>
     </div>
 </section>
-
-<!-- Poster Zoom Lightbox Modal -->
-<div id="poster-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md hidden opacity-0 transition-opacity duration-300" onclick="closeCommunityPosterModal()">
-    <div class="relative max-w-lg w-full bg-slate-900 rounded-3xl overflow-hidden border border-purple-500/40 shadow-2xl" onclick="event.stopPropagation()">
-        <button onclick="closeCommunityPosterModal()" class="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/60 text-white font-bold flex items-center justify-center hover:bg-black/90 border border-white/20 z-10 cursor-pointer">✕</button>
-        <img src="public/images/community_day_2026.jpg" alt="AWS Student Community Day Multan 2026 Full Poster" class="w-full h-auto object-contain max-h-[85vh]">
-    </div>
-</div>
-
-<!-- Attendee Card Application Modal -->
-<div id="attendee-card-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md hidden opacity-0 transition-opacity duration-300" onclick="closeAttendeeCardModal()">
-    <div class="relative max-w-3xl w-full max-h-[92vh] overflow-y-auto bg-slate-900 border-2 border-purple-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl" onclick="event.stopPropagation()">
-        
-        <!-- Glowing ambient background -->
-        <div class="pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full bg-purple-600/30 blur-3xl"></div>
-        <div class="pointer-events-none absolute -bottom-20 -left-20 w-48 h-48 rounded-full bg-amber-500/20 blur-3xl"></div>
-
-        <!-- Close Button -->
-        <button type="button" onclick="closeAttendeeCardModal()" class="absolute top-4 right-4 h-8 w-8 rounded-full bg-white/10 text-white font-bold flex items-center justify-center hover:bg-white/20 border border-white/20 z-10 cursor-pointer transition-all">✕</button>
-
-        <div class="relative z-10 space-y-4">
-            
-            <!-- Modal Header -->
-            <div class="border-b border-white/10 pb-4">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-[9px] font-black uppercase tracking-widest mb-1.5">
-                    <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                    Attendee Card
-                </span>
-                <h3 class="text-xl sm:text-2xl font-black text-white font-space">
-                    Get your Attendee Card
-                </h3>
-                <p class="text-xs text-slate-400 mt-1">
-                    Enter your name, verified registration email and photo. Your email must be marked as paid by the event team.
-                </p>
-            </div>
-
-            <!-- Feedback Alert Box -->
-            <div id="card-app-alert" class="hidden rounded-2xl p-4 text-xs font-bold leading-relaxed" role="status" aria-live="polite"></div>
-            <div id="attendee-card-result" class="hidden space-y-3">
-                <h4 class="text-sm font-black text-white">Your generated attendee card</h4>
-                <img id="attendee-card-result-image" src="" alt="Generated attendee card preview" class="w-full max-h-[65vh] object-contain rounded-xl border border-purple-400/30 bg-black/20">
-                <a id="attendee-card-download" href="#" class="block w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 px-5 py-3.5 text-center text-xs font-black uppercase tracking-widest text-white shadow-lg">Download Attendee Card</a>
-            </div>
-
-            <!-- Application Form -->
-            <form id="attendee-card-form" method="POST" enctype="multipart/form-data" onsubmit="handleAttendeeCardSubmit(event)" class="space-y-4">
-                <input type="hidden" name="action" value="apply_attendee_card">
-                <input type="hidden" name="is_ajax" value="1">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['attendee_form_csrf'], ENT_QUOTES, 'UTF-8') ?>">
-
-                <div>
-                    <label class="block text-[10px] font-black uppercase tracking-wider text-slate-300 mb-1.5">
-                        Full Name
-                    </label>
-                    <input type="text" name="name" id="card-app-name" required placeholder="Enter same name as meetup" class="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 transition-all">
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-black uppercase tracking-wider text-slate-300 mb-1.5">
-                        Email Address
-                    </label>
-                    <input type="email" name="email" id="card-app-email" required placeholder="Enter same email address as meetup" class="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 transition-all">
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-black uppercase tracking-wider text-slate-300 mb-1.5">
-                        Your Photo / Image
-                    </label>
-                    <div class="flex items-center gap-3">
-                        <div id="card-photo-preview-wrap" class="h-12 w-12 rounded-xl border border-white/20 bg-black/40 overflow-hidden shrink-0 flex items-center justify-center">
-                            <img id="card-photo-preview" src="" class="hidden h-full w-full object-cover">
-                            <span id="card-photo-placeholder" class="text-[10px] text-slate-500">Photo</span>
-                        </div>
-                        <input type="file" name="image" id="card-app-photo" required accept="image/png,image/jpeg,image/webp" onchange="previewCardPhoto(event)" class="w-full text-xs text-slate-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-[10px] file:font-black file:uppercase file:bg-purple-600 file:text-white hover:file:bg-purple-500 cursor-pointer">
-                    </div>
-                    <span class="block text-[9px] text-slate-400 mt-1">Accepts PNG, JPG, JPEG, WEBP (Max 5MB).</span>
-                </div>
-
-                <button type="submit" id="card-app-submit-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-amber-500 hover:opacity-95 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-purple-600/30 transition-all cursor-pointer flex items-center justify-center gap-2">
-                    <span>Verify & Generate Card</span>
-                </button>
-            </form>
-
-        </div>
-
-    </div>
-</div>
 
 <!-- 1. HERO GREETING BLOCK -->
 <section class="relative px-4 sm:px-6 pt-12 pb-8 overflow-hidden">
@@ -812,7 +333,7 @@ $stat_rows = [
                     <div class="relative">
                         <!-- rotating border decal -->
                         <div class="absolute -inset-4 rounded-full border-2 border-dashed border-purple-500/20 animate-[spin_35s_linear_infinite] pointer-events-none"></div>
-                        <img src="public/images/AWS-MembersPics/Mehdi Hassan.jpeg" alt="Mehdi Hassan" class="h-64 w-64 sm:h-72 sm:w-72 rounded-full border-4 border-slate-200 dark:border-purple-650 object-cover shadow-xl">
+                        <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/AWS-MembersPics/Mehdi Hassan.jpeg'), ENT_QUOTES, 'UTF-8'); ?>" alt="Mehdi Hassan" class="h-64 w-64 sm:h-72 sm:w-72 rounded-full border-4 border-slate-200 dark:border-purple-650 object-cover shadow-xl">
                         
                         <!-- Top-right BZU Multan badge -->
                         <div class="absolute -right-4 top-8 rounded-full bg-white border border-slate-200/50 px-4 py-2 flex items-center gap-1.5 shadow-lg z-20">
@@ -826,10 +347,10 @@ $stat_rows = [
 
                         <!-- Left-stacked glassmorphic stickers -->
                         <div class="absolute -left-8 sm:-left-12 top-10 sm:top-14 h-16 w-16 sm:h-20 sm:w-20 rounded-2xl backdrop-blur-xl bg-white/10 dark:bg-white/5 border border-white/20 shadow-lg flex items-center justify-center p-3 z-20 animate-float">
-                            <img src="public/images/stickers/cloud.png" alt="Cloud Sticker" class="w-full h-full object-contain">
+                            <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/stickers/cloud.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Cloud Sticker" class="w-full h-full object-contain">
                         </div>
                         <div class="absolute -left-6 sm:-left-10 top-[110px] sm:top-[160px] h-16 w-16 sm:h-20 sm:w-20 rounded-2xl backdrop-blur-xl bg-white/10 dark:bg-white/5 border border-white/20 shadow-lg flex items-center justify-center p-3.5 z-20 animate-float" style="animation-delay: 2s;">
-                            <img src="public/images/stickers/aws.png" alt="AWS Sticker" class="w-full h-full object-contain">
+                            <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/stickers/aws.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS Sticker" class="w-full h-full object-contain">
                         </div>
 
                         <!-- Right-side 1st In Multan floating card -->
@@ -869,12 +390,7 @@ $stat_rows = [
                             <div class="absolute -inset-4 rounded-full bg-purple-500/10 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                             <div class="animate-[float_4s_ease-in-out_infinite] w-24 h-24 flex items-center justify-center text-slate-350">
                                 <?php 
-                                    $isSvg = pathinfo($badge['image'], PATHINFO_EXTENSION) === 'svg';
-                                    if ($isSvg && file_exists($badge['image'])) {
-                                        echo file_get_contents($badge['image']);
-                                    } else {
-                                        echo '<img src="' . htmlspecialchars($badge['image']) . '" alt="' . htmlspecialchars($badge['name']) . '" class="w-full h-full object-contain">';
-                                    }
+                                    echo '<img src="' . htmlspecialchars(sbg_media_url($badge['image']), ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars($badge['name'], ENT_QUOTES, 'UTF-8') . '" class="w-full h-full object-contain">';
                                 ?>
                             </div>
                         </div>
@@ -914,10 +430,10 @@ $stat_rows = [
                            data-campus="<?php echo htmlspecialchars($star_member['campus']); ?>"
                            data-points="<?php echo htmlspecialchars($star_member['points']); ?>"
                            data-responsibilities="<?php echo htmlspecialchars($star_member['responsibilities']); ?>"
-                           data-img="<?php echo htmlspecialchars($star_member['image']); ?>"
+                           data-img="<?php echo htmlspecialchars(sbg_media_url($star_member['image']), ENT_QUOTES, 'UTF-8'); ?>"
                            data-rank="0">
                             
-                            <img src="<?php echo $star_member['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" alt="<?php echo $star_member['name']; ?>" class="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover border border-amber-500 shadow-md group-hover:scale-105 transition-transform duration-300">
+                            <img src="<?php echo sbg_media_url($star_member['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" alt="<?php echo $star_member['name']; ?>" class="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl object-cover border border-amber-500 shadow-md group-hover:scale-105 transition-transform duration-300">
                             
                             <div class="min-w-0 flex-grow pt-1">
                                 <h3 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white group-hover:text-purple-650 dark:group-hover:text-amber-400 transition-colors font-space"><?php echo $star_member['name']; ?></h3>
@@ -964,11 +480,11 @@ $stat_rows = [
                                data-campus="<?php echo htmlspecialchars($g['campus']); ?>"
                                data-points="<?php echo htmlspecialchars($g['points']); ?>"
                                data-responsibilities="<?php echo htmlspecialchars($g['responsibilities']); ?>"
-                               data-img="<?php echo htmlspecialchars($g['image']); ?>"
+                               data-img="<?php echo htmlspecialchars(sbg_media_url($g['image']), ENT_QUOTES, 'UTF-8'); ?>"
                                data-rank="0">
                                 
                                 <span class="text-xs font-black text-purple-500 dark:text-purple-550/50 w-4"><?php echo $idx + 1; ?></span>
-                                <img src="<?php echo $g['image'] ?: 'public/images/AWS-MembersPics/default.png'; ?>" class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10" alt="">
+                                <img src="<?php echo sbg_media_url($g['image'] ?: 'public/images/AWS-MembersPics/default.png'); ?>" class="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-white/10" alt="">
                                 <div class="min-w-0 flex-grow">
                                     <p class="truncate text-sm font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors"><?php echo $g['name']; ?></p>
                                     <p class="truncate text-[9px] text-slate-505 dark:text-zinc-550 mt-0.5"><?php echo $g['role']; ?></p>
@@ -1027,7 +543,7 @@ $stat_rows = [
                     <!-- Glowing backgrounds -->
                     <div class="absolute -inset-4 rounded-3xl bg-purple-500/10 blur-xl pointer-events-none"></div>
                     <div class="relative rounded-3xl border border-slate-200 dark:border-white/10 overflow-hidden bg-slate-950 shadow-2xl">
-                        <img src="public/images/cloud_architecture_illustration.png" alt="AWS Cloud Infrastructure Illustration" class="w-full h-auto object-cover opacity-90 hover:scale-105 transition-transform duration-500">
+                        <img src="<?php echo htmlspecialchars(sbg_media_url('public/images/cloud_architecture_illustration.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="AWS Cloud Infrastructure Illustration" class="w-full h-auto object-cover opacity-90 hover:scale-105 transition-transform duration-500">
                     </div>
                 </div>
             </div>
@@ -1109,7 +625,7 @@ $stat_rows = [
                     ?>
                         <div class="flex items-center gap-4 rounded-3xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-white/[0.03] px-6 py-4 min-w-[280px] sm:min-w-[320px] shrink-0 shadow-md backdrop-blur-md hover:border-purple-500/40 transition-all">
                             <div class="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white dark:bg-white p-2 flex items-center justify-center shrink-0 border border-slate-200/80 dark:border-white/20 shadow-sm">
-                                <img src="<?php echo htmlspecialchars($partner['logo']); ?>" alt="<?php echo htmlspecialchars($partner['name']); ?>" class="max-h-full max-w-full object-contain">
+                                <img src="<?php echo htmlspecialchars(sbg_media_url($partner['logo'])); ?>" alt="<?php echo htmlspecialchars($partner['name']); ?>" class="max-h-full max-w-full object-contain">
                             </div>
                             <div class="min-w-0">
                                 <p class="text-sm sm:text-base font-black text-slate-900 dark:text-white font-space truncate"><?php echo htmlspecialchars($partner['name']); ?></p>
@@ -1169,7 +685,7 @@ $stat_rows = [
                                 <span class="absolute -right-3 bottom-3 h-7 w-7 sm:h-9 sm:w-9 rounded-full bg-purple-500/70"></span>
 
                                 <div class="vc-photo relative aspect-[3/4] w-full overflow-hidden rounded-[999px] border-2 border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#0c0817]">
-                                    <img src="<?php echo htmlspecialchars($vol['photo']); ?>" alt="<?php echo htmlspecialchars($vol['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
+                                    <img src="<?php echo htmlspecialchars(sbg_media_url($vol['photo'])); ?>" alt="<?php echo htmlspecialchars($vol['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
                                 </div>
                             </div>
                             <div class="vc-info mt-4 min-h-[84px] px-1 text-center">
@@ -1283,7 +799,7 @@ $stat_rows = [
                                 <span class="absolute -right-3 bottom-3 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-purple-500/70"></span>
 
                                 <div class="mgc-photo relative aspect-[3/4] w-full overflow-hidden rounded-[999px] border-2 border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#0c0817]">
-                                    <img src="<?php echo htmlspecialchars($guest['photo']); ?>" alt="<?php echo htmlspecialchars($guest['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
+                                    <img src="<?php echo htmlspecialchars(sbg_media_url($guest['photo'])); ?>" alt="<?php echo htmlspecialchars($guest['name']); ?>" loading="lazy" draggable="false" class="h-full w-full object-cover object-top">
                                 </div>
                             </div>
                             <div class="mgc-info mt-4 min-h-[60px] px-1 text-center">
@@ -1352,245 +868,6 @@ $stat_rows = [
 })();
 </script>
 <?php endif; ?>
-<!-- Client-Side Scripts for Community Day Post & Registration Arena -->
-<script>
-let hasRegisteredForCommunityDay = <?= $isRegistered ? 'true' : 'false' ?> || localStorage.getItem('sbg_community_day_registered') === '1';
-
-function updateCommunityDayUIState() {
-    const lockedBtn = document.getElementById('join-us-locked-btn');
-    const unlockedBtn = document.getElementById('join-us-unlocked-btn');
-    const notice = document.getElementById('join-us-notice');
-
-    if (hasRegisteredForCommunityDay) {
-        if (lockedBtn) lockedBtn.classList.add('hidden');
-        if (unlockedBtn) unlockedBtn.classList.remove('hidden');
-        if (notice) {
-            notice.className = 'rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-3 text-[11px] text-emerald-300 leading-snug flex items-start gap-2.5';
-            notice.innerHTML = '<span><strong>Spot Reserved:</strong> You have filled the form. Click the <em>Join Us</em> button above to complete your Meetup RSVP.</span>';
-        }
-    } else {
-        if (lockedBtn) lockedBtn.classList.remove('hidden');
-        if (unlockedBtn) unlockedBtn.classList.add('hidden');
-    }
-}
-
-function triggerLockedJoinPrompt() {
-    const alertBox = document.getElementById('signup-alert-box');
-    const card = document.getElementById('signup-card');
-    const nameInput = document.getElementById('reg-name');
-
-    if (alertBox) {
-        alertBox.className = 'rounded-2xl p-3.5 mb-4 text-xs font-bold bg-amber-500/20 border border-amber-500/40 text-amber-300 animate-pulse';
-        alertBox.innerHTML = '<strong>Registration Required:</strong> Please enter your Full Name, Email, and University to register and access Join Us.';
-        alertBox.classList.remove('hidden');
-    }
-
-    if (card) {
-        card.classList.add('ring-4', 'ring-amber-500/50');
-        setTimeout(() => card.classList.remove('ring-4', 'ring-amber-500/50'), 1500);
-    }
-
-    if (nameInput) {
-        nameInput.focus();
-        nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-}
-
-function handleRawLinkClick(e) {
-    if (!hasRegisteredForCommunityDay) {
-        e.preventDefault();
-        triggerLockedJoinPrompt();
-        return false;
-    }
-    return true;
-}
-
-function handleCommunityDaySignup(e) {
-    e.preventDefault();
-    const form = e.target;
-    const submitBtn = document.getElementById('reg-submit-btn');
-    const alertBox = document.getElementById('signup-alert-box');
-    const name = form.name.value.trim();
-    const email = form.email.value.trim();
-    const university = form.university.value.trim();
-
-    if (!name || !email || !university) {
-        triggerLockedJoinPrompt();
-        return;
-    }
-
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span>Connecting to SignUp Database...</span>';
-
-    const formData = new FormData(form);
-
-    fetch('index.php', {
-        method: 'POST',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        body: formData
-    })
-    .then(r => r.json())
-    .then(data => {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<span>Submit Registration</span>';
-
-        if (data.success) {
-            hasRegisteredForCommunityDay = true;
-            localStorage.setItem('sbg_community_day_registered', '1');
-
-            // Increment and animate counter smoothly
-            const countEl = document.getElementById('live-reg-count');
-            if (countEl && data.total_count) {
-                countEl.innerText = data.total_count;
-                countEl.classList.add('text-emerald-400', 'scale-125');
-                setTimeout(() => countEl.classList.remove('scale-125'), 600);
-            }
-            const progressBar = document.getElementById('seat-progress-bar');
-            if (progressBar && data.total_count) {
-                const pct = Math.min(96, Math.max(20, Math.round((data.total_count / 650) * 100)));
-                progressBar.style.width = pct + '%';
-            }
-
-            if (alertBox) {
-                alertBox.className = 'rounded-2xl p-3.5 mb-4 text-xs font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300';
-                alertBox.innerHTML = '<strong>Registration Successful!</strong> Your spot is secured in SignUp database. Opening Meetup now...';
-                alertBox.classList.remove('hidden');
-            }
-
-            // Unlock the Join Us button
-            updateCommunityDayUIState();
-
-            // Open Meetup URL automatically
-            window.open('https://meetu.ps/e/QljqK/1fyQWj/i', '_blank');
-        } else {
-            if (alertBox) {
-                alertBox.className = 'rounded-2xl p-3.5 mb-4 text-xs font-bold bg-red-500/20 border border-red-500/40 text-red-300';
-                alertBox.innerHTML = data.error || 'Failed to submit registration. Please try again.';
-                alertBox.classList.remove('hidden');
-            }
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<span>Submit Registration</span>';
-        if (alertBox) {
-            alertBox.className = 'rounded-2xl p-3.5 mb-4 text-xs font-bold bg-red-500/20 border border-red-500/40 text-red-300';
-            alertBox.innerHTML = 'Network error. Please try again.';
-            alertBox.classList.remove('hidden');
-        }
-    });
-}
-
-function openCommunityPosterModal() {
-    const modal = document.getElementById('poster-modal');
-    if (modal) {
-        modal.classList.remove('hidden');
-        setTimeout(() => modal.classList.remove('opacity-0'), 10);
-    }
-}
-
-function closeCommunityPosterModal() {
-    const modal = document.getElementById('poster-modal');
-    if (modal) {
-        modal.classList.add('opacity-0');
-        setTimeout(() => modal.classList.add('hidden'), 300);
-    }
-}
-
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        closeCommunityPosterModal();
-        closeAttendeeCardModal();
-    }
-});
-
-function openAttendeeCardModal() {
-    const modal = document.getElementById('attendee-card-modal');
-    if (modal) {
-        modal.classList.remove('hidden');
-        setTimeout(() => modal.classList.remove('opacity-0'), 10);
-    }
-}
-
-function closeAttendeeCardModal() {
-    const modal = document.getElementById('attendee-card-modal');
-    if (modal) {
-        modal.classList.add('opacity-0');
-        setTimeout(() => modal.classList.add('hidden'), 300);
-    }
-}
-
-function previewCardPhoto(e) {
-    const file = e.target.files[0];
-    const preview = document.getElementById('card-photo-preview');
-    const placeholder = document.getElementById('card-photo-placeholder');
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-            if (preview && placeholder) {
-                preview.src = evt.target.result;
-                preview.classList.remove('hidden');
-                placeholder.classList.add('hidden');
-            }
-        };
-        reader.readAsDataURL(file);
-    }
-}
-
-function handleAttendeeCardSubmit(e) {
-    e.preventDefault();
-    const form = e.target;
-    const submitBtn = document.getElementById('card-app-submit-btn');
-    const alertBox = document.getElementById('card-app-alert');
-    const result = document.getElementById('attendee-card-result');
-    const preview = document.getElementById('attendee-card-result-image');
-    const download = document.getElementById('attendee-card-download');
-    if (result) result.classList.add('hidden');
-    if (alertBox) alertBox.classList.add('hidden');
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span>Checking payment & generating card...</span>';
-    fetch('index.php', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: new FormData(form) })
-    .then(response => response.json())
-    .then(data => {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<span>Verify & Generate Card</span>';
-        if (data.success) {
-            if (alertBox) {
-                alertBox.className = 'rounded-2xl p-4 text-xs font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 leading-relaxed';
-                alertBox.textContent = data.message;
-                alertBox.classList.remove('hidden');
-            }
-            if (preview && download && result) {
-                preview.src = data.preview_url + '&v=' + Date.now();
-                download.href = data.download_url;
-                result.classList.remove('hidden');
-                form.classList.add('hidden');
-                result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        } else if (alertBox) {
-            form.classList.remove('hidden');
-            alertBox.className = 'rounded-2xl p-4 text-xs font-bold bg-red-500/20 border border-red-500/40 text-red-300 leading-relaxed';
-            alertBox.textContent = data.error || 'We could not verify your registration.';
-            alertBox.classList.remove('hidden');
-        }
-    })
-    .catch(error => {
-        console.error(error);
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<span>Verify & Generate Card</span>';
-        form.classList.remove('hidden');
-        if (alertBox) {
-            alertBox.className = 'rounded-2xl p-4 text-xs font-bold bg-red-500/20 border border-red-500/40 text-red-300 leading-relaxed';
-            alertBox.textContent = 'Network error. Please try again.';
-            alertBox.classList.remove('hidden');
-        }
-    });
-}
-
-document.addEventListener('DOMContentLoaded', updateCommunityDayUIState);
-</script>
-
 <?php
 require_once 'includes/footer.php';
 ?>

@@ -68,7 +68,7 @@ foreach ($events as $e) {
                                 <div class="absolute inset-0 z-0 overflow-hidden">
                                     <?php foreach ($photos as $idx => $img): ?>
                                         <div class="slider-slide absolute inset-0 transition-all duration-700 <?php echo $idx === 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'; ?>">
-                                            <img src="<?php echo htmlspecialchars($img); ?>" alt="<?php echo htmlspecialchars($e['title']); ?>" class="h-full w-full object-cover">
+                                            <img src="<?php echo htmlspecialchars(sbg_media_url($img)); ?>" alt="<?php echo htmlspecialchars($e['title']); ?>" class="h-full w-full object-cover">
                                         </div>
                                     <?php endforeach; ?>
                                     <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
@@ -87,7 +87,7 @@ foreach ($events as $e) {
                             </div>
                         <?php elseif (count($photos) === 1): ?>
                             <div class="relative h-56 w-full overflow-hidden">
-                                <img src="<?php echo htmlspecialchars($photos[0]); ?>" alt="<?php echo htmlspecialchars($e['title']); ?>" class="h-full w-full object-cover">
+                                <img src="<?php echo htmlspecialchars(sbg_media_url($photos[0])); ?>" alt="<?php echo htmlspecialchars($e['title']); ?>" class="h-full w-full object-cover">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
                             </div>
                         <?php else: ?>
@@ -161,7 +161,7 @@ foreach ($events as $e) {
                         <?php if (count($gallery) > 0): ?>
                             <?php foreach ($gallery as $idx => $img): ?>
                                 <div class="slider-slide absolute inset-0 transition-all duration-700 <?php echo $idx === 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'; ?>">
-                                    <img src="<?php echo $img; ?>" alt="<?php echo $e['title']; ?>" class="h-full w-full object-cover">
+                                    <img src="<?php echo sbg_media_url($img); ?>" alt="<?php echo $e['title']; ?>" class="h-full w-full object-cover">
                                 </div>
                             <?php endforeach; ?>
                         <?php else: ?>
